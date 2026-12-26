@@ -7,9 +7,15 @@ const KEY_PAN_SPEED = 700;
 const MOUSE_BUTTON: Record<number, Button | undefined> = { 0: "left", 2: "right" };
 const PAN_BUTTONS = new Set([1, 2]);
 
-/** What the controls drive. Implemented by the game. */
+/**
+ * What the controls drive. Implemented by the game.
+ * The hover preview is only refreshed on non-pan/zoom gestures (pointer moves, clicks,
+ * Shift), so it stays put while the camera moves.
+ */
 export interface ControlTarget {
-  hover(px: number, py: number): void;
+  /** Records where the pointer is without refreshing the hover preview. */
+  pointerAt(px: number, py: number): void;
+  refreshHover(): void;
   leave(): void;
   click(button: Button): void;
   setRemoveMode(on: boolean): void;
@@ -67,21 +73,28 @@ export class Controls {
     const { x, y } = this.#local(e);
     this.#press = { button: e.button, startX: x, startY: y, lastX: x, lastY: y, dragging: false };
     this.canvas.setPointerCapture(e.pointerId);
+    this.target.pointerAt(x, y);
     if (e.button === 2) this.target.setRemoveMode(true);
+    else this.target.refreshHover();
   }
 
   #onPointerMove(e: PointerEvent): void {
     this.#pointer = this.#local(e);
+    this.target.pointerAt(this.#pointer.x, this.#pointer.y);
     const press = this.#press;
     if (press) this.#updateDrag(press);
-    this.target.hover(this.#pointer.x, this.#pointer.y);
+    if (!this.#isPanning()) this.target.refreshHover();
+  }
+
+  #isPanning(): boolean {
+    return !!this.#press?.dragging && PAN_BUTTONS.has(this.#press.button);
   }
 
   #updateDrag(press: Press): void {
     const { x, y } = this.#pointer;
     if (!press.dragging && isDrag(x - press.startX, y - press.startY)) {
       press.dragging = true;
-      if (PAN_BUTTONS.has(press.button)) this.target.setPanning(true);
+      if (PAN_BUTTONS.has(press.button)) this.#startPan();
     }
     if (press.dragging && PAN_BUTTONS.has(press.button)) {
       this.camera.dragPan(this.camera.toNdc(press.lastX, press.lastY), this.camera.toNdc(x, y));
@@ -91,15 +104,21 @@ export class Controls {
     press.lastY = y;
   }
 
+  /** Drops the right-button removal preview, then freezes the hover until the pan ends. */
+  #startPan(): void {
+    this.target.setRemoveMode(this.#shift);
+    this.target.setPanning(true);
+  }
+
   #onPointerUp(e: PointerEvent): void {
     const press = this.#press;
     if (!press || press.button !== e.button) return;
     this.#press = null;
     this.canvas.releasePointerCapture(e.pointerId);
     this.target.setPanning(false);
-    this.target.setRemoveMode(this.#shift);
     const button = MOUSE_BUTTON[e.button];
     if (!press.dragging && button) this.target.click(button);
+    if (!press.dragging) this.target.setRemoveMode(this.#shift);
   }
 
   #onWheel(e: WheelEvent): void {

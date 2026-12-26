@@ -1,18 +1,31 @@
-import { OrthographicCamera, Plane, Raycaster, Vector2, Vector3 } from "three";
+import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from "three";
 
 /** World units visible top-to-bottom at zoom 1. */
 const VIEW_HEIGHT = 14;
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 4;
-/** Camera sits this far along (1,1,1) from its target: true isometric. */
-const OFFSET = new Vector3(1, 1, 1).normalize().multiplyScalar(500);
+/**
+ * Vertical field of view in degrees. Small, so the view is nearly isometric with
+ * just a hint of perspective. Raise it for stronger perspective.
+ */
+const FOV = 10;
+/** Isometric viewing direction: the camera looks along -(1,1,1). */
+const DIRECTION = new Vector3(1, 1, 1).normalize();
 const GROUND = new Plane(new Vector3(0, 1, 0), 0);
 
-/** Fixed-angle isometric camera that pans over the y=0 plane and zooms. */
+/** Distance from target that shows `VIEW_HEIGHT / zoom` world units at the target. */
+const distanceFor = (zoom: number): number =>
+  VIEW_HEIGHT / zoom / (2 * Math.tan((FOV * Math.PI) / 360));
+
+/**
+ * Fixed-angle, near-isometric camera that pans over the y=0 plane.
+ * Zoom moves the camera closer (dolly), so the perspective stays equally subtle at every zoom.
+ */
 export class IsoCamera {
-  readonly camera = new OrthographicCamera(-1, 1, 1, -1, 1, 2000);
+  readonly camera = new PerspectiveCamera(FOV, 1, 0.5, 5000);
   /** Point on the ground the camera looks at. */
   readonly target = new Vector3();
+  #zoom = 1;
   readonly #raycaster = new Raycaster();
   readonly #viewport = new Vector2(1, 1);
 
@@ -22,19 +35,20 @@ export class IsoCamera {
 
   resize(width: number, height: number): void {
     this.#viewport.set(width, height);
-    const aspect = width / height;
-    this.camera.left = (-VIEW_HEIGHT * aspect) / 2;
-    this.camera.right = (VIEW_HEIGHT * aspect) / 2;
-    this.camera.top = VIEW_HEIGHT / 2;
-    this.camera.bottom = -VIEW_HEIGHT / 2;
+    this.camera.aspect = width / height;
     this.update();
   }
 
   update(): void {
-    this.camera.position.copy(this.target).add(OFFSET);
+    this.camera.position.copy(DIRECTION).multiplyScalar(distanceFor(this.#zoom)).add(this.target);
     this.camera.lookAt(this.target);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
+  }
+
+  /** Approximate on-screen size of one world unit, in CSS pixels. */
+  get pixelsPerUnit(): number {
+    return (this.#viewport.y * this.#zoom) / VIEW_HEIGHT;
   }
 
   /** Converts canvas pixel coordinates to normalised device coordinates. */
@@ -70,7 +84,7 @@ export class IsoCamera {
   /** Zooms by `factor`, keeping the ground point under `ndc` fixed on screen. */
   zoomAt(ndc: Vector2, factor: number): void {
     const before = this.groundPointAt(ndc);
-    this.camera.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, this.camera.zoom * factor));
+    this.#zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, this.#zoom * factor));
     this.update();
     const after = this.groundPointAt(ndc);
     if (!before || !after) return;

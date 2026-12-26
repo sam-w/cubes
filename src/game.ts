@@ -30,18 +30,17 @@ export class Game implements ControlTarget {
     scene.add(this.cubes.mesh, this.#highlight.group);
     world.onChange(() => {
       this.cubes.sync(world);
-      this.#refreshHover();
+      this.refreshHover();
     });
   }
 
-  hover(px: number, py: number): void {
+  pointerAt(px: number, py: number): void {
     this.#pointer = { x: px, y: py };
-    this.#refreshHover();
   }
 
   leave(): void {
     this.#pointer = null;
-    this.#refreshHover();
+    this.refreshHover();
   }
 
   click(button: Button): void {
@@ -51,18 +50,19 @@ export class Game implements ControlTarget {
   }
 
   setRemoveMode(on: boolean): void {
+    if (this.#removeMode === on) return;
     this.#removeMode = on;
-    this.#refreshHover();
+    if (!this.#panning) this.refreshHover();
   }
 
   setPanning(on: boolean): void {
     this.#panning = on;
     this.canvas.style.cursor = on ? "grabbing" : "";
-    this.#refreshHover();
   }
 
+  /** The hover preview deliberately stays where it was until the next pointer gesture. */
   cameraMoved(): void {
-    this.#refreshHover();
+    this.dirty = true;
   }
 
   #hit() {
@@ -70,9 +70,8 @@ export class Game implements ControlTarget {
     return pickHit(this.camera.toNdc(this.#pointer.x, this.#pointer.y), this.camera, this.cubes);
   }
 
-  #refreshHover(): void {
+  refreshHover(): void {
     this.dirty = true;
-    if (this.#panning) return this.#highlight.show(null);
     this.#highlight.show(resolveTarget(this.#hit(), this.#removeMode ? "right" : "left"));
   }
 }

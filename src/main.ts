@@ -40,6 +40,6 @@ renderer.setAnimationLoop((now) => {
   last = now;
   if (!game.dirty) return;
   game.dirty = false;
-  grid.follow(camera.target);
+  grid.follow(camera.target, camera.pixelsPerUnit);
   renderer.render(scene, camera.camera);
 });
