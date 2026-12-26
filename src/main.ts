@@ -1,8 +1,10 @@
-import { AmbientLight, Color, DirectionalLight, Scene, WebGLRenderer } from "three";
+import { AmbientLight, Color, DirectionalLight, Scene, Vector3, WebGLRenderer } from "three";
 import { Controls } from "./controls";
 import { Game } from "./game";
+import { Editor } from "./history";
 import { createGrid } from "./grid";
 import { IsoCamera } from "./iso-camera";
+import { Panel } from "./panel";
 import { createViewSaver, loadView, persistentWorld } from "./persistence";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game");
@@ -13,11 +15,13 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
 const scene = new Scene();
 scene.background = new Color("#1d2027");
-// Light from (+X, +Y, +Z) at different strengths, so top, right and left faces each get a shade.
+// Light hits the top, right and left faces at different strengths so each gets its own shade.
+// It turns with the camera, so the shading on screen stays the same after a rotation.
+const SUN_DIRECTION = new Vector3(2, 4, 1);
 const sun = new DirectionalLight("#ffffff", 2.2);
-sun.position.set(2, 4, 1);
 scene.add(new AmbientLight("#ffffff", 0.9), sun);
 
+const UP = new Vector3(0, 1, 0);
 const camera = new IsoCamera();
 const grid = createGrid();
 scene.add(grid.mesh);
@@ -28,7 +32,16 @@ const savedView = loadView(store);
 if (savedView) camera.setView(savedView);
 const viewSaver = createViewSaver(store, () => camera.view);
 window.addEventListener("pagehide", () => viewSaver.flush());
-const game = new Game(world, camera, scene, canvas);
+const editor = new Editor(world);
+const panel = new Panel(document.body, (command) => game.command(command));
+const game = new Game({
+  world,
+  editor,
+  camera,
+  scene,
+  canvas,
+  onStatus: (status) => panel.update(status),
+});
 const controls = new Controls(canvas, camera, game);
 
 function resize(): void {
@@ -47,5 +60,6 @@ renderer.setAnimationLoop((now) => {
   if (!game.dirty) return;
   game.dirty = false;
   grid.follow(camera.target, camera.pixelsPerUnit);
+  sun.position.copy(SUN_DIRECTION).applyAxisAngle(UP, camera.yaw);
   renderer.render(scene, camera.camera);
 });

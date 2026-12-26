@@ -5,6 +5,7 @@ import { changesDuring, worldWith } from "./test/helpers";
 const addExisting = (world: World) => world.add([0, 0, 0]);
 const removeMissing = (world: World) => world.remove([5, 5, 5]);
 const addNew = (world: World) => world.add([1, 0, 0]);
+const applyMixed = (world: World) => world.apply({ add: [[1, 0, 0]], remove: [[0, 0, 0]] });
 
 describe("World", () => {
   it("starts empty", () => {
@@ -31,5 +32,26 @@ describe("World", () => {
 
   it("notifies once when a cube is added", () => {
     expect(changesDuring(worldWith([0, 0, 0]), addNew)).toBe(1);
+  });
+});
+
+describe("World.apply", () => {
+  it("adds and removes in one change", () => {
+    expect(changesDuring(worldWith([0, 0, 0]), applyMixed)).toBe(1);
+  });
+
+  it("reports only the changes it actually made", () => {
+    expect(
+      worldWith([0, 0, 0]).apply({
+        add: [
+          [0, 0, 0],
+          [1, 0, 0],
+        ],
+        remove: [[9, 9, 9]],
+      }),
+    ).toEqual({
+      added: [[1, 0, 0]],
+      removed: [],
+    });
   });
 });

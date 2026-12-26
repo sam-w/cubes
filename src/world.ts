@@ -2,6 +2,18 @@ import { type Cell, type CellKey, cellKey, parseCellKey } from "./cell";
 
 type Listener = () => void;
 
+/** Cells to add and remove in one change. */
+export interface Changes {
+  add?: readonly Cell[];
+  remove?: readonly Cell[];
+}
+
+/** What a change actually did, with no-ops (adding to full cells, removing empty ones) left out. */
+export interface Edit {
+  added: Cell[];
+  removed: Cell[];
+}
+
 /**
  * The set of placed cubes. Any cell can hold a cube, so cubes left floating
  * after a removal below them stay where they are.
@@ -16,17 +28,25 @@ export class World {
 
   /** Returns false if the cell was already occupied. */
   add(cell: Cell): boolean {
-    const key = cellKey(cell);
-    if (this.#cubes.has(key)) return false;
-    this.#cubes.add(key);
-    this.#emit();
-    return true;
+    return this.apply({ add: [cell] }).added.length > 0;
   }
 
   /** Returns false if the cell was already empty. */
   remove(cell: Cell): boolean {
-    if (!this.#cubes.delete(cellKey(cell))) return false;
-    this.#emit();
+    return this.apply({ remove: [cell] }).removed.length > 0;
+  }
+
+  /** Applies removals then additions as one change, notifying listeners at most once. */
+  apply({ add = [], remove = [] }: Changes): Edit {
+    const removed = remove.filter((cell) => this.#cubes.delete(cellKey(cell)));
+    const added = add.filter((cell) => this.#addKey(cellKey(cell)));
+    if (removed.length > 0 || added.length > 0) this.#emit();
+    return { added, removed };
+  }
+
+  #addKey(key: CellKey): boolean {
+    if (this.#cubes.has(key)) return false;
+    this.#cubes.add(key);
     return true;
   }
 

@@ -1,11 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { classifyWheel, effectiveButton, isDrag, panDirection } from "./input";
+import {
+  type KeyInput,
+  classifyWheel,
+  effectiveButton,
+  isDrag,
+  panDirection,
+  shortcutFor,
+} from "./input";
 
 const mouseWheel = (deltaY: number) =>
   classifyWheel({ deltaX: 0, deltaY, ctrlKey: false, wheelDeltaY: -1.2 * deltaY });
 const trackpadScroll = (deltaX: number, deltaY: number) =>
   classifyWheel({ deltaX, deltaY, ctrlKey: false, wheelDeltaY: -3 * deltaY });
 const pinch = (deltaY: number) => classifyWheel({ deltaX: 0, deltaY, ctrlKey: true });
+const press = (code: string, modifiers: Partial<KeyInput> = {}) =>
+  shortcutFor({
+    code,
+    metaKey: false,
+    ctrlKey: false,
+    shiftKey: false,
+    altKey: false,
+    ...modifiers,
+  });
 const zoomFactor = (action: ReturnType<typeof classifyWheel>) =>
   action.kind === "zoom" ? action.factor : Number.NaN;
 
@@ -46,8 +62,8 @@ describe("keyboard pan direction", () => {
     expect(Math.hypot(...panDirection(["KeyW", "KeyD"]))).toBeCloseTo(1);
   });
 
-  it("does not double up when WASD and arrows point the same way", () => {
-    expect(panDirection(["KeyD", "ArrowRight"])).toEqual([1, 0]);
+  it("ignores the arrow keys, which rotate instead", () => {
+    expect(panDirection(["ArrowLeft", "ArrowUp"])).toEqual([0, 0]);
   });
 });
 
@@ -62,5 +78,35 @@ describe("wheel", () => {
 
   it("pans on trackpad two-finger scroll", () => {
     expect(trackpadScroll(5, -8)).toEqual({ kind: "pan", dx: 5, dy: -8 });
+  });
+});
+
+describe("keyboard shortcuts", () => {
+  it("undoes with Cmd+Z", () => {
+    expect(press("KeyZ", { metaKey: true })).toBe("undo");
+  });
+
+  it("undoes with Ctrl+Z", () => {
+    expect(press("KeyZ", { ctrlKey: true })).toBe("undo");
+  });
+
+  it("redoes with Cmd+Shift+Z", () => {
+    expect(press("KeyZ", { metaKey: true, shiftKey: true })).toBe("redo");
+  });
+
+  it("redoes with Ctrl+Y", () => {
+    expect(press("KeyY", { ctrlKey: true })).toBe("redo");
+  });
+
+  it("rotates left and right with the arrow keys", () => {
+    expect([press("ArrowLeft"), press("ArrowRight")]).toEqual(["rotateLeft", "rotateRight"]);
+  });
+
+  it("leaves Cmd+arrow to the browser", () => {
+    expect(press("ArrowLeft", { metaKey: true })).toBeNull();
+  });
+
+  it("ignores a plain Z", () => {
+    expect(press("KeyZ")).toBeNull();
   });
 });

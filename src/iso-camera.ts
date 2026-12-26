@@ -1,5 +1,5 @@
 import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from "three";
-import type { SavedView } from "./persistence";
+import { type SavedView, normalizeTurns } from "./persistence";
 
 /** World units visible top-to-bottom at zoom 1. */
 const VIEW_HEIGHT = 14;
@@ -10,8 +10,9 @@ const MAX_ZOOM = 4;
  * just a hint of perspective. Raise it for stronger perspective.
  */
 const FOV = 10;
-/** Isometric viewing direction: the camera looks along -(1,1,1). */
-const DIRECTION = new Vector3(1, 1, 1).normalize();
+/** Isometric viewing direction before rotation: the camera looks along -(1,1,1). */
+const BASE_DIRECTION = new Vector3(1, 1, 1).normalize();
+const UP = new Vector3(0, 1, 0);
 const GROUND = new Plane(new Vector3(0, 1, 0), 0);
 
 const clampZoom = (zoom: number): number => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
@@ -29,6 +30,8 @@ export class IsoCamera {
   /** Point on the ground the camera looks at. */
   readonly target = new Vector3();
   #zoom = 1;
+  /** Counter-clockwise quarter turns of the world, 0–3. */
+  #turns = 0;
   readonly #raycaster = new Raycaster();
   readonly #viewport = new Vector2(1, 1);
 
@@ -42,20 +45,36 @@ export class IsoCamera {
     this.update();
   }
 
+  /**
+   * Camera rotation about the vertical axis, in radians. Turning the world
+   * counter-clockwise means orbiting the camera clockwise, hence the minus.
+   */
+  get yaw(): number {
+    return (-this.#turns * Math.PI) / 2;
+  }
+
+  /** Rotates the world by quarter turns (positive = counter-clockwise) about the screen centre. */
+  rotate(quarterTurns: number): void {
+    this.#turns = normalizeTurns(this.#turns + quarterTurns);
+    this.update();
+  }
+
   update(): void {
-    this.camera.position.copy(DIRECTION).multiplyScalar(distanceFor(this.#zoom)).add(this.target);
+    const direction = BASE_DIRECTION.clone().applyAxisAngle(UP, this.yaw);
+    this.camera.position.copy(direction).multiplyScalar(distanceFor(this.#zoom)).add(this.target);
     this.camera.lookAt(this.target);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
   }
 
   get view(): SavedView {
-    return { x: this.target.x, z: this.target.z, zoom: this.#zoom };
+    return { x: this.target.x, z: this.target.z, zoom: this.#zoom, turns: this.#turns };
   }
 
-  setView({ x, z, zoom }: SavedView): void {
+  setView({ x, z, zoom, turns }: SavedView): void {
     this.target.set(x, 0, z);
     this.#zoom = clampZoom(zoom);
+    this.#turns = normalizeTurns(turns);
     this.update();
   }
 

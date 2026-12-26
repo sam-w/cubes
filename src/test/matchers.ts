@@ -2,6 +2,7 @@ import { expect } from "vitest";
 import type { Cell } from "../cell";
 import type { Target } from "../picking";
 import { type KeyValueStore, type SavedView, loadView } from "../persistence";
+import type { Editor } from "../history";
 import type { World } from "../world";
 
 interface CubeMatchers<R = unknown> {
@@ -15,6 +16,10 @@ interface CubeMatchers<R = unknown> {
   toHaveCubes(...cells: Cell[]): R;
   /** Loading from this storage restores exactly this camera view. */
   toRestoreView(view: SavedView): R;
+  /** The editor has an edit to undo. */
+  toBeUndoable(): R;
+  /** The editor has an undone edit to redo. */
+  toBeRedoable(): R;
   /** Loading from this storage restores no camera view (the default view is used). */
   toRestoreNoView(): R;
 }
@@ -87,7 +92,21 @@ function viewResult(
   });
 }
 
+function abilityResult(isNot: boolean, can: boolean, action: "undo" | "redo") {
+  return {
+    pass: can,
+    message: () =>
+      `expected editor ${isNot ? "not " : ""}to be able to ${action}, but it ${can ? "can" : "can't"}`,
+  };
+}
+
 expect.extend({
+  toBeUndoable(received: Editor) {
+    return abilityResult(this.isNot, received.canUndo, "undo");
+  },
+  toBeRedoable(received: Editor) {
+    return abilityResult(this.isNot, received.canRedo, "redo");
+  },
   toRestoreView(received: KeyValueStore, view: SavedView) {
     return viewResult(this, received, view);
   },

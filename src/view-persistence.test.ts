@@ -6,6 +6,22 @@ describe("loading the camera view", () => {
     expect(storageWithView(view(12, -4, 1.5))).toRestoreView(view(12, -4, 1.5));
   });
 
+  it("restores the world's rotation", () => {
+    expect(storageWithView(view(0, 0, 1, 3))).toRestoreView(view(0, 0, 1, 3));
+  });
+
+  it("treats saves from before rotation existed as unrotated", () => {
+    expect(storageWithView('{"x":1,"z":2,"zoom":1}')).toRestoreView(view(1, 2, 1, 0));
+  });
+
+  it("wraps out-of-range rotations into 0–3", () => {
+    expect(storageWithView(view(0, 0, 1, -1))).toRestoreView(view(0, 0, 1, 3));
+  });
+
+  it("restores no view when the rotation isn't a whole number of turns", () => {
+    expect(storageWithView(view(0, 0, 1, 0.5))).toRestoreNoView();
+  });
+
   it("restores no view when nothing is saved", () => {
     expect(fakeStorage()).toRestoreNoView();
   });

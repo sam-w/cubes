@@ -1,6 +1,7 @@
 import type { Cell } from "../cell";
 import { type Hit, resolveTarget } from "../picking";
 import { type SavedView, createViewSaver, persistentWorld } from "../persistence";
+import { Editor } from "../history";
 import { World } from "../world";
 
 // Ray hits
@@ -22,6 +23,40 @@ export function worldWith(...cells: Cell[]): World {
   const world = new World();
   for (const cell of cells) world.add(cell);
   return world;
+}
+
+/**
+ * A world with an editor, driven by a chainable script:
+ * `editSession([0, 0, 0]).place([1, 0, 0]).undo()`.
+ */
+export function editSession(...cells: Cell[]) {
+  const world = worldWith(...cells);
+  const editor = new Editor(world);
+  const session = {
+    world,
+    editor,
+    place(cell: Cell) {
+      editor.place(cell);
+      return session;
+    },
+    remove(cell: Cell) {
+      editor.remove(cell);
+      return session;
+    },
+    clear() {
+      editor.clear();
+      return session;
+    },
+    undo() {
+      editor.undo();
+      return session;
+    },
+    redo() {
+      editor.redo();
+      return session;
+    },
+  };
+  return session;
 }
 
 /** Runs `act` against the world and returns how many change events it fired. */
@@ -66,7 +101,12 @@ export const reloadFrom = (storage: FakeStorage) => persistentWorld(storage);
 export const storageWithView = (view: SavedView | string) =>
   fakeStorage({ "cubes:view": typeof view === "string" ? view : JSON.stringify(view) });
 
-export const view = (x: number, z: number, zoom: number): SavedView => ({ x, z, zoom });
+export const view = (x: number, z: number, zoom: number, turns = 0): SavedView => ({
+  x,
+  z,
+  zoom,
+  turns,
+});
 
 /**
  * A view saver wired to fake storage and a fake clock, driven by a chainable script:

@@ -1,12 +1,14 @@
 import type { IsoCamera } from "./iso-camera";
 import type { Button } from "./picking";
 import {
+  type Command,
   classifyWheel,
   effectiveButton,
   isDrag,
   isPanKey,
   isRemoveModifier,
   panDirection,
+  shortcutFor,
 } from "./input";
 
 /** Screen pixels per second for keyboard panning: same feel at every zoom level. */
@@ -28,6 +30,7 @@ export interface ControlTarget {
   setRemoveMode(on: boolean): void;
   setPanning(on: boolean): void;
   cameraMoved(): void;
+  command(command: Command): void;
 }
 
 interface Press {
@@ -151,10 +154,21 @@ export class Controls {
 
   #onKey(e: KeyboardEvent, down: boolean): void {
     if (isRemoveModifier(e.key)) this.#setRemoveHeld(down);
+    if (down && this.#runShortcut(e)) return;
     if (!isPanKey(e.code) || e.metaKey || e.ctrlKey || e.altKey) return;
     e.preventDefault();
     if (down) this.#held.add(e.code);
     else this.#held.delete(e.code);
+  }
+
+  /** Returns true if the key press was a shortcut. Holding an arrow doesn't keep spinning. */
+  #runShortcut(e: KeyboardEvent): boolean {
+    const command = shortcutFor(e);
+    if (!command) return false;
+    e.preventDefault();
+    const isRotation = command === "rotateLeft" || command === "rotateRight";
+    if (!(isRotation && e.repeat)) this.target.command(command);
+    return true;
   }
 
   #setRemoveHeld(down: boolean): void {

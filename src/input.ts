@@ -18,14 +18,35 @@ export const isRemoveModifier = (key: string): boolean => key === "Shift" || key
 
 const KEY_DIRECTIONS: Record<string, readonly [x: number, y: number]> = {
   KeyW: [0, -1],
-  ArrowUp: [0, -1],
   KeyS: [0, 1],
-  ArrowDown: [0, 1],
   KeyA: [-1, 0],
-  ArrowLeft: [-1, 0],
   KeyD: [1, 0],
-  ArrowRight: [1, 0],
 };
+
+/** Actions triggered by a key press or a panel button. */
+export type Command = "undo" | "redo" | "clear" | "rotateLeft" | "rotateRight";
+
+export type KeyInput = Pick<KeyboardEvent, "code" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey">;
+
+/**
+ * Keyboard shortcuts: Cmd/Ctrl+Z undo, Cmd/Ctrl+Shift+Z or Ctrl+Y redo,
+ * Left/Right arrows rotate the world.
+ */
+export function shortcutFor({
+  code,
+  metaKey,
+  ctrlKey,
+  shiftKey,
+  altKey,
+}: KeyInput): Command | null {
+  const mod = metaKey || ctrlKey;
+  if (mod && code === "KeyZ") return shiftKey ? "redo" : "undo";
+  if (mod && code === "KeyY") return "redo";
+  if (mod || altKey) return null;
+  if (code === "ArrowLeft") return "rotateLeft";
+  if (code === "ArrowRight") return "rotateRight";
+  return null;
+}
 
 export const isPanKey = (code: string): boolean => code in KEY_DIRECTIONS;
 

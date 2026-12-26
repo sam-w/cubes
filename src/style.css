@@ -12,3 +12,102 @@ body {
   height: 100vh;
   touch-action: none;
 }
+
+.panel {
+  position: fixed;
+  top: 50%;
+  right: 16px;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  background: rgb(22 25 31 / 0.85);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  backdrop-filter: blur(8px);
+  user-select: none;
+}
+
+.panel-divider {
+  height: 1px;
+  margin: 2px 6px;
+  background: rgb(255 255 255 / 0.1);
+}
+
+.panel-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: #c9ced8;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.panel-button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.panel-button:hover:not(:disabled) {
+  color: #fff;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.panel-button:active:not(:disabled) {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.panel-button.danger:hover:not(:disabled) {
+  color: #ff6b6b;
+  background: rgb(255 77 77 / 0.12);
+}
+
+.panel-button:disabled {
+  cursor: default;
+}
+
+/* Dim only the icon, so the tooltip stays readable on disabled buttons. */
+.panel-button:disabled svg {
+  opacity: 0.3;
+}
+
+.panel-button:focus-visible {
+  outline: 2px solid #e8b86b;
+  outline-offset: 1px;
+}
+
+/* Tooltip to the left of the button, with its keyboard shortcut. */
+.panel-button::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 4px 8px;
+  font:
+    12px/1.4 system-ui,
+    sans-serif;
+  white-space: pre;
+  color: #e6e9ef;
+  background: #111317;
+  border-radius: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms 300ms;
+}
+
+.panel-button:hover::after {
+  opacity: 1;
+}
