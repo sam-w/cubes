@@ -1,0 +1,65 @@
+/** Pure input rules, kept free of the DOM so they can be unit-tested. */
+
+/** Pointer travel (px) below which a press counts as a click rather than a drag. */
+export const DRAG_THRESHOLD_PX = 4;
+
+export const isDrag = (dx: number, dy: number): boolean => Math.hypot(dx, dy) >= DRAG_THRESHOLD_PX;
+
+const KEY_DIRECTIONS: Record<string, readonly [x: number, y: number]> = {
+  KeyW: [0, -1],
+  ArrowUp: [0, -1],
+  KeyS: [0, 1],
+  ArrowDown: [0, 1],
+  KeyA: [-1, 0],
+  ArrowLeft: [-1, 0],
+  KeyD: [1, 0],
+  ArrowRight: [1, 0],
+};
+
+export const isPanKey = (code: string): boolean => code in KEY_DIRECTIONS;
+
+/** Unit screen-space direction (y down) for the held pan keys, or [0, 0]. */
+export function panDirection(heldCodes: Iterable<string>): [x: number, y: number] {
+  let x = 0;
+  let y = 0;
+  for (const code of new Set(heldCodes)) {
+    const dir = KEY_DIRECTIONS[code];
+    if (!dir) continue;
+    x += dir[0];
+    y += dir[1];
+  }
+  const length = Math.hypot(x, y);
+  return length === 0 ? [0, 0] : [x / length, y / length];
+}
+
+export interface WheelInput {
+  deltaX: number;
+  deltaY: number;
+  ctrlKey: boolean;
+  /** Non-standard `WheelEvent.wheelDeltaY`; undefined where the browser lacks it. */
+  wheelDeltaY?: number | undefined;
+}
+
+export type WheelAction =
+  | { kind: "zoom"; factor: number }
+  | { kind: "pan"; dx: number; dy: number };
+
+/**
+ * Heuristic: trackpads report `wheelDeltaY === -3 * deltaY` in Chrome and Safari,
+ * while mouse wheels report multiples of 120. Sideways movement also means a trackpad.
+ */
+export function isTrackpad({ deltaX, deltaY, wheelDeltaY }: WheelInput): boolean {
+  if (deltaX !== 0) return true;
+  if (wheelDeltaY === undefined || wheelDeltaY === 0) return false;
+  return wheelDeltaY === -3 * deltaY;
+}
+
+const PINCH_ZOOM_SPEED = 0.01;
+const WHEEL_ZOOM_SPEED = 0.0015;
+
+/** Pinch (ctrl+wheel) and mouse wheel zoom; trackpad two-finger scroll pans. */
+export function classifyWheel(input: WheelInput): WheelAction {
+  if (input.ctrlKey) return { kind: "zoom", factor: Math.exp(-input.deltaY * PINCH_ZOOM_SPEED) };
+  if (isTrackpad(input)) return { kind: "pan", dx: input.deltaX, dy: input.deltaY };
+  return { kind: "zoom", factor: Math.exp(-input.deltaY * WHEEL_ZOOM_SPEED) };
+}
