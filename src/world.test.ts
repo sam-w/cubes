@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { World } from "./world";
+import { changesDuring, worldWith } from "./test/helpers";
+
+const addExisting = (world: World) => world.add([0, 0, 0]);
+const removeMissing = (world: World) => world.remove([5, 5, 5]);
+const addNew = (world: World) => world.add([1, 0, 0]);
+
+describe("World", () => {
+  it("starts empty", () => {
+    expect(new World()).toHaveCubes();
+  });
+
+  it("stacks a cube on top of an existing one", () => {
+    expect(worldWith([0, 0, 0], [0, 1, 0])).toHaveCubes([0, 1, 0], [0, 0, 0]);
+  });
+
+  it("keeps cubes floating when the cube below is removed", () => {
+    const world = worldWith([0, 0, 0], [0, 1, 0]);
+    world.remove([0, 0, 0]);
+    expect(world).toHaveCubes([0, 1, 0]);
+  });
+
+  it("does not notify when adding to an occupied cell", () => {
+    expect(changesDuring(worldWith([0, 0, 0]), addExisting)).toBe(0);
+  });
+
+  it("does not notify when removing from an empty cell", () => {
+    expect(changesDuring(worldWith([0, 0, 0]), removeMissing)).toBe(0);
+  });
+
+  it("notifies once when a cube is added", () => {
+    expect(changesDuring(worldWith([0, 0, 0]), addNew)).toBe(1);
+  });
+});
