@@ -1,6 +1,13 @@
 import type { IsoCamera } from "./iso-camera";
 import type { Button } from "./picking";
-import { classifyWheel, isDrag, isPanKey, panDirection } from "./input";
+import {
+  classifyWheel,
+  effectiveButton,
+  isDrag,
+  isPanKey,
+  isRemoveModifier,
+  panDirection,
+} from "./input";
 
 /** Screen pixels per second for keyboard panning: same feel at every zoom level. */
 const KEY_PAN_SPEED = 700;
@@ -10,7 +17,7 @@ const PAN_BUTTONS = new Set([1, 2]);
 /**
  * What the controls drive. Implemented by the game.
  * The hover preview is only refreshed on non-pan/zoom gestures (pointer moves, clicks,
- * Shift), so it stays put while the camera moves.
+ * Shift/Ctrl), so it stays put while the camera moves.
  */
 export interface ControlTarget {
   /** Records where the pointer is without refreshing the hover preview. */
@@ -24,7 +31,10 @@ export interface ControlTarget {
 }
 
 interface Press {
+  /** Button as the game sees it (Ctrl+left becomes right). */
   button: number;
+  /** Button the browser reported, used to match the release. */
+  rawButton: number;
   startX: number;
   startY: number;
   lastX: number;
@@ -37,7 +47,7 @@ export class Controls {
   readonly #held = new Set<string>();
   #press: Press | null = null;
   #pointer = { x: 0, y: 0 };
-  #shift = false;
+  #removeHeld = false;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -71,10 +81,19 @@ export class Controls {
   #onPointerDown(e: PointerEvent): void {
     if (this.#press) return;
     const { x, y } = this.#local(e);
-    this.#press = { button: e.button, startX: x, startY: y, lastX: x, lastY: y, dragging: false };
+    const button = effectiveButton(e.button, e.ctrlKey);
+    this.#press = {
+      button,
+      rawButton: e.button,
+      startX: x,
+      startY: y,
+      lastX: x,
+      lastY: y,
+      dragging: false,
+    };
     this.canvas.setPointerCapture(e.pointerId);
     this.target.pointerAt(x, y);
-    if (e.button === 2) this.target.setRemoveMode(true);
+    if (button === 2) this.target.setRemoveMode(true);
     else this.target.refreshHover();
   }
 
@@ -106,19 +125,19 @@ export class Controls {
 
   /** Drops the right-button removal preview, then freezes the hover until the pan ends. */
   #startPan(): void {
-    this.target.setRemoveMode(this.#shift);
+    this.target.setRemoveMode(this.#removeHeld);
     this.target.setPanning(true);
   }
 
   #onPointerUp(e: PointerEvent): void {
     const press = this.#press;
-    if (!press || press.button !== e.button) return;
+    if (!press || press.rawButton !== e.button) return;
     this.#press = null;
     this.canvas.releasePointerCapture(e.pointerId);
     this.target.setPanning(false);
-    const button = MOUSE_BUTTON[e.button];
+    const button = MOUSE_BUTTON[press.button];
     if (!press.dragging && button) this.target.click(button);
-    if (!press.dragging) this.target.setRemoveMode(this.#shift);
+    if (!press.dragging) this.target.setRemoveMode(this.#removeHeld);
   }
 
   #onWheel(e: WheelEvent): void {
@@ -131,21 +150,21 @@ export class Controls {
   }
 
   #onKey(e: KeyboardEvent, down: boolean): void {
-    if (e.key === "Shift") this.#setShift(down);
+    if (isRemoveModifier(e.key)) this.#setRemoveHeld(down);
     if (!isPanKey(e.code) || e.metaKey || e.ctrlKey || e.altKey) return;
     e.preventDefault();
     if (down) this.#held.add(e.code);
     else this.#held.delete(e.code);
   }
 
-  #setShift(down: boolean): void {
-    this.#shift = down;
+  #setRemoveHeld(down: boolean): void {
+    this.#removeHeld = down;
     if (!this.#press) this.target.setRemoveMode(down);
   }
 
   #reset(): void {
     this.#held.clear();
-    this.#setShift(false);
+    this.#setRemoveHeld(false);
   }
 }
 

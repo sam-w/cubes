@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyWheel, isDrag, panDirection } from "./input";
+import { classifyWheel, effectiveButton, isDrag, panDirection } from "./input";
 
 const mouseWheel = (deltaY: number) =>
   classifyWheel({ deltaX: 0, deltaY, ctrlKey: false, wheelDeltaY: -1.2 * deltaY });
@@ -16,6 +16,20 @@ describe("click vs drag", () => {
 
   it("treats travel past the threshold as a drag", () => {
     expect(isDrag(3, 3)).toBe(true);
+  });
+});
+
+describe("mouse buttons", () => {
+  it("treats Ctrl+click as a right-click", () => {
+    expect(effectiveButton(0, true)).toBe(2);
+  });
+
+  it("leaves a plain left click alone", () => {
+    expect(effectiveButton(0, false)).toBe(0);
+  });
+
+  it("leaves Ctrl+middle-click alone", () => {
+    expect(effectiveButton(1, true)).toBe(1);
   });
 });
 

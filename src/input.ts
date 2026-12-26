@@ -5,6 +5,17 @@ export const DRAG_THRESHOLD_PX = 4;
 
 export const isDrag = (dx: number, dy: number): boolean => Math.hypot(dx, dy) >= DRAG_THRESHOLD_PX;
 
+/** Mouse button numbers, as in `PointerEvent.button`. */
+export const LEFT_BUTTON = 0;
+export const RIGHT_BUTTON = 2;
+
+/** macOS convention: Ctrl+click is a right-click. */
+export const effectiveButton = (button: number, ctrlKey: boolean): number =>
+  button === LEFT_BUTTON && ctrlKey ? RIGHT_BUTTON : button;
+
+/** Keys that, while held, switch the hover preview to removal. */
+export const isRemoveModifier = (key: string): boolean => key === "Shift" || key === "Control";
+
 const KEY_DIRECTIONS: Record<string, readonly [x: number, y: number]> = {
   KeyW: [0, -1],
   ArrowUp: [0, -1],
