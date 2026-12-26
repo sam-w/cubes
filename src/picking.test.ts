@@ -1,13 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { groundAt, leftClick, rightClick, sideFaceOf, topFaceOf } from "./test/helpers";
+import {
+  bottomFaceOf,
+  groundAt,
+  leftClick,
+  leftFaceOf,
+  rightClick,
+  rightFaceOf,
+  topFaceOf,
+} from "./test/helpers";
 
 describe("left click", () => {
   it("places a cube above when clicking a cube's top face", () => {
     expect(leftClick(topFaceOf([2, 0, 3]))).toPlaceAt([2, 1, 3]);
   });
 
-  it("does nothing on a cube's side face", () => {
-    expect(leftClick(sideFaceOf([2, 0, 3]))).toDoNothing();
+  it("builds outward along +X from a cube's right face", () => {
+    expect(leftClick(rightFaceOf([2, 4, 3]))).toPlaceAt([3, 4, 3]);
+  });
+
+  it("builds outward along +Z from a cube's left face", () => {
+    expect(leftClick(leftFaceOf([2, 4, 3]))).toPlaceAt([2, 4, 4]);
+  });
+
+  it("never builds below the ground", () => {
+    expect(leftClick(bottomFaceOf([0, 0, 0]))).toDoNothing();
+  });
+
+  it("builds under a floating cube, down to the ground", () => {
+    expect(leftClick(bottomFaceOf([0, 1, 0]))).toPlaceAt([0, 0, 0]);
   });
 
   it("places on the ground cell containing the point, flooring negatives", () => {
@@ -24,8 +44,12 @@ describe("right click", () => {
     expect(rightClick(topFaceOf([1, 4, 1]))).toRemoveAt([1, 4, 1]);
   });
 
-  it("removes the cube whose side face was clicked", () => {
-    expect(rightClick(sideFaceOf([1, 4, 1]))).toRemoveAt([1, 4, 1]);
+  it("removes the cube whose right face was clicked", () => {
+    expect(rightClick(rightFaceOf([1, 4, 1]))).toRemoveAt([1, 4, 1]);
+  });
+
+  it("removes the cube whose left face was clicked", () => {
+    expect(rightClick(leftFaceOf([1, 4, 1]))).toRemoveAt([1, 4, 1]);
   });
 
   it("does nothing on empty ground", () => {

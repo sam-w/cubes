@@ -37,3 +37,53 @@ export function persistentWorld(store: KeyValueStore): World {
   world.onChange(() => store.setItem(STORAGE_KEY, serializeWorld(world)));
   return world;
 }
+
+/** Where the camera is looking and how far it's zoomed. */
+export interface SavedView {
+  x: number;
+  z: number;
+  zoom: number;
+}
+
+const VIEW_KEY = "cubes:view";
+
+/** Parses a saved view, returning null for anything missing or malformed. */
+export function parseSavedView(raw: string | null): SavedView | null {
+  if (!raw) return null;
+  try {
+    const { x, z, zoom } = JSON.parse(raw) as Partial<SavedView>;
+    const valid = [x, z, zoom].every((n) => Number.isFinite(n)) && zoom! > 0;
+    return valid ? { x: x!, z: z!, zoom: zoom! } : null;
+  } catch {
+    return null;
+  }
+}
+
+export const loadView = (store: KeyValueStore): SavedView | null =>
+  parseSavedView(store.getItem(VIEW_KEY));
+
+const VIEW_SAVE_INTERVAL_MS = 250;
+
+/**
+ * Saves the camera view at most once per interval, and only when it changed.
+ * Call `tick` every frame and `flush` when the page is hidden.
+ */
+export function createViewSaver(
+  store: KeyValueStore,
+  getView: () => SavedView,
+  now: () => number = () => performance.now(),
+) {
+  let lastJson = store.getItem(VIEW_KEY);
+  let lastSavedAt = Number.NEGATIVE_INFINITY;
+  const flush = () => {
+    const json = JSON.stringify(getView());
+    if (json === lastJson) return;
+    store.setItem(VIEW_KEY, json);
+    lastJson = json;
+    lastSavedAt = now();
+  };
+  const tick = () => {
+    if (now() - lastSavedAt >= VIEW_SAVE_INTERVAL_MS) flush();
+  };
+  return { tick, flush };
+}

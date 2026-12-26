@@ -1,4 +1,5 @@
 import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from "three";
+import type { SavedView } from "./persistence";
 
 /** World units visible top-to-bottom at zoom 1. */
 const VIEW_HEIGHT = 14;
@@ -12,6 +13,8 @@ const FOV = 10;
 /** Isometric viewing direction: the camera looks along -(1,1,1). */
 const DIRECTION = new Vector3(1, 1, 1).normalize();
 const GROUND = new Plane(new Vector3(0, 1, 0), 0);
+
+const clampZoom = (zoom: number): number => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
 
 /** Distance from target that shows `VIEW_HEIGHT / zoom` world units at the target. */
 const distanceFor = (zoom: number): number =>
@@ -44,6 +47,16 @@ export class IsoCamera {
     this.camera.lookAt(this.target);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
+  }
+
+  get view(): SavedView {
+    return { x: this.target.x, z: this.target.z, zoom: this.#zoom };
+  }
+
+  setView({ x, z, zoom }: SavedView): void {
+    this.target.set(x, 0, z);
+    this.#zoom = clampZoom(zoom);
+    this.update();
   }
 
   /** Approximate on-screen size of one world unit, in CSS pixels. */
@@ -84,7 +97,7 @@ export class IsoCamera {
   /** Zooms by `factor`, keeping the ground point under `ndc` fixed on screen. */
   zoomAt(ndc: Vector2, factor: number): void {
     const before = this.groundPointAt(ndc);
-    this.#zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, this.#zoom * factor));
+    this.#zoom = clampZoom(this.#zoom * factor);
     this.update();
     const after = this.groundPointAt(ndc);
     if (!before || !after) return;

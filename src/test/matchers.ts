@@ -1,6 +1,7 @@
 import { expect } from "vitest";
 import type { Cell } from "../cell";
 import type { Target } from "../picking";
+import { type KeyValueStore, type SavedView, loadView } from "../persistence";
 import type { World } from "../world";
 
 interface CubeMatchers<R = unknown> {
@@ -12,6 +13,10 @@ interface CubeMatchers<R = unknown> {
   toDoNothing(): R;
   /** The world holds exactly these cubes, in any order. */
   toHaveCubes(...cells: Cell[]): R;
+  /** Loading from this storage restores exactly this camera view. */
+  toRestoreView(view: SavedView): R;
+  /** Loading from this storage restores no camera view (the default view is used). */
+  toRestoreNoView(): R;
 }
 
 declare module "vitest" {
@@ -62,7 +67,33 @@ function targetResult(
 const describeCubes = (cells: Cell[]): string =>
   `hold [${cells.map((c) => `[${c.join(", ")}]`).join(", ")}]`;
 
+const describeView = (view: SavedView | null): string =>
+  view ? `restore view ${JSON.stringify(view)}` : "restore no view";
+
+function viewResult(
+  ctx: { equals: (a: unknown, b: unknown) => boolean; isNot: boolean },
+  storage: KeyValueStore,
+  expected: SavedView | null,
+) {
+  const actual = loadView(storage);
+  const pass = ctx.equals(actual, expected);
+  return result({
+    pass,
+    isNot: ctx.isNot,
+    actual,
+    expected,
+    describe: describeView,
+    subject: "storage",
+  });
+}
+
 expect.extend({
+  toRestoreView(received: KeyValueStore, view: SavedView) {
+    return viewResult(this, received, view);
+  },
+  toRestoreNoView(received: KeyValueStore) {
+    return viewResult(this, received, null);
+  },
   toPlaceAt(received: Target | null, cell: Cell) {
     return targetResult(this, received, { kind: "place", cell });
   },

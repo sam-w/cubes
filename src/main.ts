@@ -3,7 +3,7 @@ import { Controls } from "./controls";
 import { Game } from "./game";
 import { createGrid } from "./grid";
 import { IsoCamera } from "./iso-camera";
-import { persistentWorld } from "./persistence";
+import { createViewSaver, loadView, persistentWorld } from "./persistence";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game");
 if (!canvas) throw new Error("Missing #game canvas");
@@ -22,7 +22,12 @@ const camera = new IsoCamera();
 const grid = createGrid();
 scene.add(grid.mesh);
 
-const world = persistentWorld(window.sessionStorage);
+const store = window.sessionStorage;
+const world = persistentWorld(store);
+const savedView = loadView(store);
+if (savedView) camera.setView(savedView);
+const viewSaver = createViewSaver(store, () => camera.view);
+window.addEventListener("pagehide", () => viewSaver.flush());
 const game = new Game(world, camera, scene, canvas);
 const controls = new Controls(canvas, camera, game);
 
@@ -38,6 +43,7 @@ let last = performance.now();
 renderer.setAnimationLoop((now) => {
   controls.tick(Math.min((now - last) / 1000, 0.1));
   last = now;
+  viewSaver.tick();
   if (!game.dirty) return;
   game.dirty = false;
   grid.follow(camera.target, camera.pixelsPerUnit);
