@@ -27,6 +27,7 @@ export class Game implements ControlTarget {
       scene.remove(old);
       scene.add(next);
     });
+    this.cubes.sync(world);
     scene.add(this.cubes.mesh, this.#highlight.group);
     world.onChange(() => {
       this.cubes.sync(world);

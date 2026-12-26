@@ -1,5 +1,6 @@
 import type { Cell } from "../cell";
 import { type Hit, resolveTarget } from "../picking";
+import { persistentWorld } from "../persistence";
 import { World } from "../world";
 
 // Ray hits
@@ -26,3 +27,24 @@ export function changesDuring(world: World, act: (world: World) => void): number
   unsubscribe();
   return changes;
 }
+
+// Storage
+
+/** An in-memory stand-in for `sessionStorage`. */
+export function fakeStorage(initial: Record<string, string> = {}) {
+  const data = new Map(Object.entries(initial));
+  return {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => void data.set(key, value),
+  };
+}
+
+/** Storage holding a world saved with these cubes. */
+export const storageWithCubes = (...cubes: Cell[]) =>
+  fakeStorage({ "cubes:world": JSON.stringify({ version: 1, cubes }) });
+
+/** Storage holding exactly this raw string, for corrupt-data cases. */
+export const storageWithRaw = (raw: string) => fakeStorage({ "cubes:world": raw });
+
+/** Simulates a page reload: a fresh world built from the same storage. */
+export const reloadFrom = (storage: ReturnType<typeof fakeStorage>) => persistentWorld(storage);
