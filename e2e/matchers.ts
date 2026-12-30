@@ -1,0 +1,125 @@
+import { expect as base } from "@playwright/test";
+import type { Cell } from "../src/cell";
+import type { SavedView } from "../src/persistence";
+import type { Target, Vec3 } from "../src/picking";
+import type { CubesGame } from "./game";
+
+/** How long a game-state matcher keeps retrying before it fails. */
+const TIMEOUT_MS = 2000;
+const CURSOR_TOLERANCE_PX = 1.5;
+
+const formatCell = (cell: readonly number[]) => `[${cell.join(", ")}]`;
+const sortCells = (cells: Cell[]) =>
+  cells.toSorted((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+const describeTarget = (t: Target | null) =>
+  t
+    ? `${t.kind === "place" ? "a ghost" : "a removal highlight"} at ${formatCell(t.cell)}`
+    : "nothing";
+
+/**
+ * Retries `read` until `check` passes or the timeout runs out, like Playwright's
+ * own web-first assertions. `describe` turns the last value read into "it showed …" text.
+ */
+async function poll<T>(
+  isNot: boolean,
+  read: () => Promise<T>,
+  check: (value: T) => boolean,
+  describe: (value: T) => string,
+  expectation: string,
+) {
+  const deadline = Date.now() + TIMEOUT_MS;
+  let value = await read();
+  while (check(value) === isNot && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    value = await read();
+  }
+  const pass = check(value);
+  const not = isNot ? "not " : "";
+  return { pass, message: () => `expected game ${not}${expectation}, but ${describe(value)}` };
+}
+
+const sameCells = (a: Cell[], b: Cell[]) =>
+  JSON.stringify(sortCells(a)) === JSON.stringify(sortCells(b));
+
+export const expect = base.extend({
+  /** The world holds exactly these cubes, in any order. */
+  async toHaveCubes(game: CubesGame, ...cells: Cell[]) {
+    return poll(
+      this.isNot,
+      game.cubes,
+      (actual) => sameCells(actual, cells),
+      (actual) => `it holds [${sortCells(actual).map(formatCell).join(", ")}]`,
+      `to hold [${sortCells(cells).map(formatCell).join(", ")}]`,
+    );
+  },
+
+  /** The hover preview shows a ghost cube at `cell`: a click would place there. */
+  async toShowGhostAt(game: CubesGame, cell: Cell) {
+    return poll(
+      this.isNot,
+      game.hoverTarget,
+      (t) => t?.kind === "place" && formatCell(t.cell) === formatCell(cell),
+      (t) => `it shows ${describeTarget(t)}`,
+      `to show a ghost at ${formatCell(cell)}`,
+    );
+  },
+
+  /** The hover preview marks the cube at `cell` for removal. */
+  async toShowRemovalAt(game: CubesGame, cell: Cell) {
+    return poll(
+      this.isNot,
+      game.hoverTarget,
+      (t) => t?.kind === "remove" && formatCell(t.cell) === formatCell(cell),
+      (t) => `it shows ${describeTarget(t)}`,
+      `to show a removal highlight at ${formatCell(cell)}`,
+    );
+  },
+
+  /** The world is turned counter-clockwise this many quarter turns. */
+  async toBeTurned(game: CubesGame, turns: number) {
+    return poll(
+      this.isNot,
+      game.view,
+      (v) => v.turns === turns,
+      (v) => `it is turned ${v.turns} times`,
+      `to be turned ${turns} times`,
+    );
+  },
+
+  /** The camera has panned away from where `before` was taken. */
+  async toHavePannedFrom(game: CubesGame, before: SavedView) {
+    return poll(
+      this.isNot,
+      game.view,
+      (v) => v.x !== before.x || v.z !== before.z,
+      (v) => `it is looking at (${v.x}, ${v.z})`,
+      `to have panned from (${before.x}, ${before.z})`,
+    );
+  },
+
+  /** The camera is zoomed in past its default. */
+  async toBeZoomedIn(game: CubesGame) {
+    return poll(
+      this.isNot,
+      game.view,
+      (v) => v.zoom > 1,
+      (v) => `its zoom is ${v.zoom}`,
+      "to be zoomed in",
+    );
+  },
+
+  /** World point `point` is on screen right under the mouse. */
+  async toHaveUnderCursor(game: CubesGame, point: Vec3) {
+    const offset = async () => {
+      const { x, y } = await game.screenPointOf(point);
+      return Math.hypot(x - game.mouse.x, y - game.mouse.y);
+    };
+    return poll(
+      this.isNot,
+      offset,
+      (d) => d <= CURSOR_TOLERANCE_PX,
+      (d) => `it is ${d.toFixed(1)}px from the cursor`,
+      `to have ${formatCell(point)} under the cursor`,
+    );
+  },
+});

@@ -4,6 +4,7 @@ import { Game } from "./game";
 import { Editor } from "./history";
 import { createGrid } from "./grid";
 import { IsoCamera } from "./iso-camera";
+import { installTestHook } from "./test-hook";
 import { Panel } from "./panel";
 import { createViewSaver, loadView, persistentWorld } from "./persistence";
 
@@ -43,6 +44,7 @@ const game = new Game({
   onStatus: (status) => panel.update(status),
 });
 const controls = new Controls(canvas, camera, game);
+installTestHook({ world, camera, game });
 
 function resize(): void {
   renderer.setSize(window.innerWidth, window.innerHeight, false);

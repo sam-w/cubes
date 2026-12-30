@@ -1,0 +1,9 @@
+{
+  // Browser tests and their config run in Node, so they get Node types.
+  // Kept apart from tsconfig.json so Node globals can't leak into game code.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["e2e", "playwright.config.ts", "src/test-hook.ts"]
+}

@@ -10,6 +10,8 @@ Stack: Three.js, Vite, TypeScript (strict), pnpm.
 - `pnpm fmt`: format in place (oxfmt)
 - `pnpm lint`: oxlint
 - `pnpm test` / `pnpm test:watch`: Vitest
+- `pnpm test:e2e`: browser tests (Playwright, installed Chrome, production build on port 4321).
+  Run them after changing input, camera or UI behaviour.
 
 ## Code rules
 
@@ -34,3 +36,8 @@ Stack: Three.js, Vite, TypeScript (strict), pnpm.
   and give it a failure message that reads like the test ("expected click to place at …, but it
   would do nothing").
 - Test files sit next to the code they test: `foo.ts` → `foo.test.ts`.
+- Helpers and matchers live in `src/test/helpers/` and `src/test/matchers/`, one file per area.
+  Register a new matcher file in `vite.config.ts` `setupFiles`.
+- Browser tests in `e2e/` drive the game through `CubesGame` (`e2e/game.ts`), aiming at world
+  points (`topCentreOf(cell)` etc.), never hard-coded pixels. Game state is read through the
+  `?e2e` test hook (`src/test-hook.ts`); assert with the retrying matchers in `e2e/matchers.ts`.

@@ -1,5 +1,6 @@
 import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { type SavedView, normalizeTurns } from "./persistence";
+import type { Vec3 } from "./picking";
 import { Tween } from "./tween";
 
 /** World units visible top-to-bottom at zoom 1. */
@@ -71,6 +72,11 @@ export class IsoCamera {
     this.update();
   }
 
+  /** True once no rotation animation is running. */
+  get isSettled(): boolean {
+    return !this.#yaw.isActive(this.#now);
+  }
+
   /** Advances animations to `now` (ms). Returns true if the view changed and needs redrawing. */
   tick(now: number): boolean {
     const wasAnimating = this.#yaw.isActive(this.#now);
@@ -103,6 +109,12 @@ export class IsoCamera {
   /** Approximate on-screen size of one world unit, in CSS pixels. */
   get pixelsPerUnit(): number {
     return (this.#viewport.y * this.#zoom) / VIEW_HEIGHT;
+  }
+
+  /** Where a world point appears on the canvas, in CSS pixels from its top-left. */
+  toScreen([x, y, z]: Vec3): { x: number; y: number } {
+    const ndc = new Vector3(x, y, z).project(this.camera);
+    return { x: ((ndc.x + 1) / 2) * this.#viewport.x, y: ((1 - ndc.y) / 2) * this.#viewport.y };
   }
 
   /** Converts canvas pixel coordinates to normalised device coordinates. */

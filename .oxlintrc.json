@@ -15,7 +15,7 @@
   },
   "overrides": [
     {
-      "files": ["**/*.test.ts"],
+      "files": ["**/*.test.ts", "e2e/**/*.spec.ts"],
       "rules": { "max-lines-per-function": "off" }
     }
   ],
