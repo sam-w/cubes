@@ -45,6 +45,7 @@ export class IsoCamera {
   #now = 0;
   readonly #raycaster = new Raycaster();
   readonly #viewport = new Vector2(1, 1);
+  readonly #listeners = new Set<() => void>();
 
   constructor() {
     this.update();
@@ -77,21 +78,27 @@ export class IsoCamera {
     return !this.#yaw.isActive(this.#now);
   }
 
-  /** Advances animations to `now` (ms). Returns true if the view changed and needs redrawing. */
-  tick(now: number): boolean {
+  /** Advances animations to `now` (ms), telling listeners if the view moved. */
+  tick(now: number): void {
     const wasAnimating = this.#yaw.isActive(this.#now);
     this.#now = now;
-    if (!wasAnimating) return false;
-    this.update();
-    return true;
+    if (wasAnimating) this.update();
   }
 
+  /** Calls `listener` whenever the view changes. Returns an unsubscribe function. */
+  onChange(listener: () => void): () => void {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  }
+
+  /** Recomputes the camera from the view, and tells listeners it changed. */
   update(): void {
     const direction = BASE_DIRECTION.clone().applyAxisAngle(UP, this.yaw);
     this.camera.position.copy(direction).multiplyScalar(distanceFor(this.#zoom)).add(this.target);
     this.camera.lookAt(this.target);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
+    for (const listener of this.#listeners) listener();
   }
 
   get view(): SavedView {

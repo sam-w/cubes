@@ -33,21 +33,23 @@ if (savedView) camera.setView(savedView);
 const viewSaver = createViewSaver(store, () => camera.view);
 window.addEventListener("pagehide", () => viewSaver.flush());
 const editor = new Editor(world);
+
+/** Frames are drawn only when something asked for one. */
+let needsRender = true;
+const requestRender = () => {
+  needsRender = true;
+};
+camera.onChange(requestRender);
+
+const game = new Game({ world, editor, camera, scene, requestRender });
 const panel = new Panel(document.body, (command) => game.command(command));
-const game = new Game({
-  world,
-  editor,
-  camera,
-  scene,
-  onStatus: (status) => panel.update(status),
-});
+game.onStatusChange((status) => panel.update(status));
 const controls = new Controls(canvas, camera, game);
 installTestHook({ world, camera, game });
 
 function resize(): void {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   camera.resize(window.innerWidth, window.innerHeight);
-  game.dirty = true;
 }
 window.addEventListener("resize", resize);
 resize();
@@ -57,9 +59,9 @@ renderer.setAnimationLoop((now) => {
   controls.tick(Math.min((now - last) / 1000, 0.1));
   last = now;
   viewSaver.tick();
-  if (camera.tick(now)) game.cameraMoved();
-  if (!game.dirty) return;
-  game.dirty = false;
+  camera.tick(now);
+  if (!needsRender) return;
+  needsRender = false;
   grid.follow(camera.target, camera.pixelsPerUnit);
   sun.follow(camera);
   renderer.render(scene, camera.camera);

@@ -21,7 +21,8 @@ export interface GameOptions {
   editor: Editor;
   camera: IsoCamera;
   scene: Scene;
-  onStatus: (status: GameStatus) => void;
+  /** Asks for the next frame to be drawn. */
+  requestRender: () => void;
 }
 
 /** Connects input to the world and keeps the scene in step with it. */
@@ -35,10 +36,10 @@ export class Game implements ControlTarget {
   #hoverTarget: Target | null = null;
   /** The button the preview currently shows the action of. */
   #previewButton: Button = "left";
-  /** Set when the next frame needs rendering. */
-  dirty = true;
+  readonly #requestRender: () => void;
 
-  constructor({ world, editor, camera, scene, onStatus }: GameOptions) {
+  constructor({ world, editor, camera, scene, requestRender }: GameOptions) {
+    this.#requestRender = requestRender;
     this.#world = world;
     this.#editor = editor;
     this.#camera = camera;
@@ -52,9 +53,13 @@ export class Game implements ControlTarget {
       this.cubes.apply(edit);
       this.preview(this.#previewButton);
     });
-    const reportStatus = () => onStatus(this.#status());
-    editor.onChange(reportStatus);
-    reportStatus();
+  }
+
+  /** Calls `listener` with the status now and after every edit, undo or redo. */
+  onStatusChange(listener: (status: GameStatus) => void): void {
+    const report = () => listener(this.#status());
+    this.#editor.onChange(report);
+    report();
   }
 
   pointerAt(px: number, py: number): void {
@@ -79,15 +84,10 @@ export class Game implements ControlTarget {
       undo: () => this.#editor.undo(),
       redo: () => this.#editor.redo(),
       clear: () => this.#editor.clear(),
-      rotateLeft: () => this.#rotate(1),
-      rotateRight: () => this.#rotate(-1),
+      rotateLeft: () => this.#camera.rotate(1),
+      rotateRight: () => this.#camera.rotate(-1),
     };
     actions[command]();
-  }
-
-  /** The hover preview deliberately stays where it was until the next pointer gesture. */
-  cameraMoved(): void {
-    this.dirty = true;
   }
 
   /** What the hover preview currently shows: what a click would do. */
@@ -97,15 +97,10 @@ export class Game implements ControlTarget {
 
   /** Shows what a `button` click at the pointer would do. */
   preview(button: Button): void {
-    this.dirty = true;
+    this.#requestRender();
     this.#previewButton = button;
     this.#hoverTarget = resolveTarget(this.#hit(), button);
     this.#highlight.show(this.#hoverTarget);
-  }
-
-  #rotate(quarterTurns: number): void {
-    this.#camera.rotate(quarterTurns);
-    this.cameraMoved();
   }
 
   #hit() {

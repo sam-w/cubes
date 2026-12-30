@@ -14,7 +14,6 @@ export interface ControlTarget {
   preview(button: Button): void;
   leave(): void;
   click(button: Button): void;
-  cameraMoved(): void;
   command(command: Command): void;
 }
 
@@ -54,7 +53,6 @@ export class Controls {
     const [x, y] = this.#interaction.keyPanDirection;
     if (x === 0 && y === 0) return;
     this.camera.panPixels(x * KEY_PAN_SPEED * dt, y * KEY_PAN_SPEED * dt);
-    this.target.cameraMoved();
   }
 
   #dispatch(dom: Event, event: InputEvent): void {
@@ -90,7 +88,6 @@ export class Controls {
     if (effect.kind === "dragPan") this.camera.dragPan(ndc(effect.from), ndc(effect.to));
     if (effect.kind === "panPixels") this.camera.panPixels(effect.dx, effect.dy);
     if (effect.kind === "zoomAt") this.camera.zoomAt(ndc(effect.at), effect.factor);
-    this.target.cameraMoved();
   }
 
   #local(e: MouseEvent): Point {
