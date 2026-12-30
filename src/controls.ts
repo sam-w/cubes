@@ -19,7 +19,7 @@ const PAN_BUTTONS = new Set([1, 2]);
 /**
  * What the controls drive. Implemented by the game.
  * The hover preview is only refreshed on non-pan/zoom gestures (pointer moves, clicks,
- * Shift/Ctrl), so it stays put while the camera moves.
+ * Ctrl), so it stays put while the camera moves.
  */
 export interface ControlTarget {
   /** Records where the pointer is without refreshing the hover preview. */

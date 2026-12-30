@@ -43,11 +43,18 @@ test.describe("removing", () => {
     await expect(game).toHaveCubes();
   });
 
-  test("previews removal while Shift is held", async ({ openGame, page }) => {
+  test("previews removal while Ctrl is held", async ({ openGame, page }) => {
+    const game = await openGame({ cubes: [cube] });
+    await page.keyboard.down("Control");
+    await game.hover(topCentreOf(cube));
+    await expect(game).toShowRemovalAt(cube);
+  });
+
+  test("keeps showing the build ghost while Shift is held", async ({ openGame, page }) => {
     const game = await openGame({ cubes: [cube] });
     await page.keyboard.down("Shift");
     await game.hover(topCentreOf(cube));
-    await expect(game).toShowRemovalAt(cube);
+    await expect(game).toShowGhostAt([0, 1, 0]);
   });
 
   test("pans on right-drag instead of removing", async ({ openGame }) => {
