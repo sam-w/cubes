@@ -7,6 +7,7 @@ export const isDrag = (dx: number, dy: number): boolean => Math.hypot(dx, dy) >=
 
 /** Mouse button numbers, as in `PointerEvent.button`. */
 export const LEFT_BUTTON = 0;
+export const MIDDLE_BUTTON = 1;
 export const RIGHT_BUTTON = 2;
 
 /** macOS convention: Ctrl+click is a right-click. */

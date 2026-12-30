@@ -1,5 +1,8 @@
 import {
   type Command,
+  LEFT_BUTTON,
+  MIDDLE_BUTTON,
+  RIGHT_BUTTON,
   type KeyInput,
   type WheelInput,
   classifyWheel,
@@ -65,8 +68,11 @@ interface Press {
   dragging: boolean;
 }
 
-const BUTTON_NAMES: Record<number, Button | undefined> = { 0: "left", 2: "right" };
-const PAN_BUTTONS = new Set([1, 2]);
+const BUTTON_NAMES: Record<number, Button | undefined> = {
+  [LEFT_BUTTON]: "left",
+  [RIGHT_BUTTON]: "right",
+};
+const PAN_BUTTONS = new Set([MIDDLE_BUTTON, RIGHT_BUTTON]);
 const isRotation = (command: Command) => command === "rotateLeft" || command === "rotateRight";
 
 export class Interaction {

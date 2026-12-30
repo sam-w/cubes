@@ -1,4 +1,5 @@
 import { expect } from "vitest";
+import type { Command } from "../../input";
 import type { Effect } from "../../interaction";
 import type { Button } from "../../picking";
 import type { Gesture } from "../helpers/interaction";
@@ -12,6 +13,8 @@ interface InteractionMatchers<R = unknown> {
   toPreview(button: Button): R;
   /** Keys are still held down for panning. */
   toKeepKeyPanning(): R;
+  /** The gesture ran exactly these commands, in order. */
+  toRunCommands(...commands: Command[]): R;
 }
 
 declare module "vitest" {
@@ -56,6 +59,12 @@ expect.extend({
     const preview = currentPreview(effects);
     const actual = preview === "left" || preview === "right" ? `it previews ${preview}` : preview;
     return outcome(this.isNot, preview === button, `preview a ${button} click`, actual);
+  },
+  toRunCommands({ effects }: Gesture, ...commands: Command[]) {
+    const ran = effects.flatMap((e) => (e.kind === "command" ? [e.command] : []));
+    const actual = ran.length ? `it ran ${ran.join(", ")}` : "it ran no commands";
+    const expected = commands.length ? `run ${commands.join(", ")}` : "run no commands";
+    return outcome(this.isNot, this.equals(ran, commands), expected, actual);
   },
   toKeepKeyPanning({ interaction }: Gesture) {
     const [x, y] = interaction.keyPanDirection;

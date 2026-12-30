@@ -134,6 +134,28 @@ describe("keyboard panning", () => {
   });
 });
 
+describe("keyboard commands", () => {
+  it("undoes with Ctrl+Z", () => {
+    expect(gesture().keyDown("Control").keyDown("KeyZ")).toRunCommands("undo");
+  });
+
+  it("rotates once per arrow key press", () => {
+    expect(gesture().keyDown("ArrowLeft").keyUp("ArrowLeft")).toRunCommands("rotateLeft");
+  });
+
+  it("rotates only once while an arrow key is held", () => {
+    const held = gesture().keyDown("ArrowLeft").keyDown("ArrowLeft").keyDown("ArrowLeft");
+    expect(held).toRunCommands("rotateLeft");
+  });
+
+  it("keeps undoing while Ctrl+Z is held", () => {
+    expect(gesture().keyDown("Control").keyDown("KeyZ").keyDown("KeyZ")).toRunCommands(
+      "undo",
+      "undo",
+    );
+  });
+});
+
 describe("the wheel", () => {
   it("zooms with a mouse wheel", () => {
     expect(gesture().wheel(-100)).toMoveCamera();

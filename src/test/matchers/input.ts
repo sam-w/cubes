@@ -2,6 +2,7 @@ import { expect } from "vitest";
 import {
   type Command,
   LEFT_BUTTON,
+  MIDDLE_BUTTON,
   RIGHT_BUTTON,
   type WheelInput,
   classifyWheel,
@@ -44,7 +45,7 @@ declare module "vitest" {
   > extends InputMatchers<R> {}
 }
 
-const NUMBERS = { left: LEFT_BUTTON, middle: 1, right: RIGHT_BUTTON } as const;
+const NUMBERS = { left: LEFT_BUTTON, middle: MIDDLE_BUTTON, right: RIGHT_BUTTON } as const;
 const NAMES = ["left", "middle", "right"] as const;
 
 /** E.g. "Ctrl+Z (code KeyY)". */
