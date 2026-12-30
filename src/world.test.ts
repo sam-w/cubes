@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { Face } from "./track";
 import { World } from "./world";
-import { changesDuring, worldWith } from "./test/helpers";
+import { changesDuring, rightOf, topOf, worldWith, worldWithTrack } from "./test/helpers";
 
 const addExisting = (world: World) => world.add([0, 0, 0]);
 const removeMissing = (world: World) => world.remove([5, 5, 5]);
@@ -52,6 +53,50 @@ describe("World.apply", () => {
     ).toEqual({
       added: [[1, 0, 0]],
       removed: [],
+      tracks: [],
     });
+  });
+});
+
+const layCrossOn = (face: Face) => (world: World) =>
+  world.apply({ tracks: [{ face, piece: "cross" }] });
+
+describe("track in the world", () => {
+  const top = topOf([0, 0, 0]);
+
+  it("can't be laid on a face with no cube", () => {
+    expect(changesDuring(new World(), layCrossOn(top))).toBe(0);
+  });
+
+  it("can't be laid on a face hidden by another cube", () => {
+    expect(changesDuring(worldWith([0, 0, 0], [0, 1, 0]), layCrossOn(top))).toBe(0);
+  });
+
+  it("is laid on a visible face in one change", () => {
+    expect(changesDuring(worldWith([0, 0, 0]), layCrossOn(top))).toBe(1);
+  });
+
+  it("goes with the cube it's on", () => {
+    const world = worldWithTrack(top, "cross");
+    world.remove([0, 0, 0]);
+    expect(world).toHaveNoTrack(top);
+  });
+
+  it("blocks a cube that would hide it", () => {
+    expect(worldWithTrack(top, "cross")).toBlockPlacingAt([0, 1, 0]);
+  });
+
+  it("blocks a cube beside a tracked side face", () => {
+    expect(worldWithTrack(rightOf([0, 0, 0]), "cross")).toBlockPlacingAt([1, 0, 0]);
+  });
+
+  it("leaves cells around other faces free", () => {
+    expect(worldWithTrack(top, "cross")).not.toBlockPlacingAt([1, 0, 0]);
+  });
+
+  it("is not touched by refused cubes", () => {
+    const world = worldWithTrack(top, "cross");
+    world.add([0, 1, 0]);
+    expect(world).toHaveCubes([0, 0, 0]);
   });
 });

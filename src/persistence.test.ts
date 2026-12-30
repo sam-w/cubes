@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { persistentWorld } from "./persistence";
-import { fakeStorage, reloadFrom, storageWithCubes, storageWithRaw } from "./test/helpers";
+import { fakeStorage, reloadFrom, storageWithCubes, storageWithRaw, topOf } from "./test/helpers";
 
 describe("persistent world", () => {
   it("starts empty when nothing is saved", () => {
@@ -37,5 +37,20 @@ describe("persistent world", () => {
   it("skips malformed cells but keeps valid ones", () => {
     const raw = '{"version":1,"cubes":[[0,0,0],[1,"x",0],[1.5,0,0],[2,0]]}';
     expect(persistentWorld(storageWithRaw(raw))).toHaveCubes([0, 0, 0]);
+  });
+
+  it("keeps track across a reload", () => {
+    const storage = fakeStorage();
+    persistentWorld(storage).apply({
+      add: [[0, 0, 0]],
+      tracks: [{ face: topOf([0, 0, 0]), piece: "cross" }],
+    });
+    expect(reloadFrom(storage)).toHaveTrack(topOf([0, 0, 0]), "cross");
+  });
+
+  it("skips malformed track but keeps the cubes", () => {
+    const raw =
+      '{"version":2,"cubes":[[0,0,0]],"tracks":[[0,0,0,"up","cross"],[0,0,0,"+y","loop"]]}';
+    expect(persistentWorld(storageWithRaw(raw))).toHaveNoTrack(topOf([0, 0, 0]));
   });
 });

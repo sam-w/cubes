@@ -73,7 +73,8 @@ const BUTTON_NAMES: Record<number, Button | undefined> = {
   [RIGHT_BUTTON]: "right",
 };
 const PAN_BUTTONS = new Set([MIDDLE_BUTTON, RIGHT_BUTTON]);
-const isRotation = (command: Command) => command === "rotateLeft" || command === "rotateRight";
+/** Commands that run once per key press, however long the key is held. */
+const ONCE_PER_PRESS = new Set<Command>(["rotateLeft", "rotateRight", "toggleTrack"]);
 
 export class Interaction {
   #press: Press | null = null;
@@ -181,11 +182,11 @@ export class Interaction {
     return effects;
   }
 
-  /** Runs a shortcut. Holding an arrow down rotates once, not continuously. */
+  /** Runs a shortcut. Holding an arrow or T down acts once, not continuously. */
   #shortcut(e: KeyInput & { repeat: boolean }): Effect[] {
     const command = shortcutFor(e);
     if (!command) return [];
-    if (isRotation(command) && e.repeat) return [preventDefault];
+    if (ONCE_PER_PRESS.has(command) && e.repeat) return [preventDefault];
     return [preventDefault, { kind: "command", command }];
   }
 

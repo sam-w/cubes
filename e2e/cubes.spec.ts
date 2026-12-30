@@ -30,6 +30,43 @@ test.describe("building", () => {
   });
 });
 
+test.describe("laying track", () => {
+  const top = { cell: cube, side: "+y" } as const;
+
+  test("cycles to a crossroads after three clicks with the track tool", async ({ openGame }) => {
+    const game = await openGame({ cubes: [cube] });
+    await game.press("t");
+    for (let i = 0; i < 3; i++) await game.click(topCentreOf(cube));
+    await expect(game).toHaveTrack(top, "cross");
+  });
+
+  test("lifts track on right-click", async ({ openGame }) => {
+    const game = await openGame({ cubes: [cube], tracks: [[top, "cross"]] });
+    await game.press("t");
+    await game.rightClick(topCentreOf(cube));
+    await expect(game).toHaveTrack(top, null);
+  });
+
+  test("won't build a cube over track", async ({ openGame }) => {
+    const game = await openGame({ cubes: [cube], tracks: [[top, "cross"]] });
+    await game.click(topCentreOf(cube));
+    await expect(game).toHaveCubes(cube);
+  });
+
+  test("switches to the track tool from the toolbar", async ({ openGame }) => {
+    const game = await openGame();
+    await game.button("Lay track").click();
+    await expect(game).toBeInMode("track");
+  });
+
+  test("switches back to building on a second T", async ({ openGame }) => {
+    const game = await openGame();
+    await game.press("t");
+    await game.press("t");
+    await expect(game).toBeInMode("build");
+  });
+});
+
 test.describe("removing", () => {
   test("removes a cube on right-click", async ({ openGame }) => {
     const game = await openGame({ cubes: [cube, [0, 1, 0]] });

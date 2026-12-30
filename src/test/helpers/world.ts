@@ -1,5 +1,6 @@
 import type { Cell } from "../../cell";
 import { Editor } from "../../history";
+import type { Face } from "../../track";
 import { World } from "../../world";
 
 export function worldWith(...cells: Cell[]): World {
@@ -10,7 +11,7 @@ export function worldWith(...cells: Cell[]): World {
 
 /**
  * A world with an editor, driven by a chainable script:
- * `editSession([0, 0, 0]).place([1, 0, 0]).undo()`.
+ * `editSession([0, 0, 0]).place([1, 0, 0]).cycleTrack(topOf([0, 0, 0]), 3).undo()`.
  */
 export function editSession(...cells: Cell[]) {
   const world = worldWith(...cells);
@@ -24,6 +25,15 @@ export function editSession(...cells: Cell[]) {
     },
     remove(cell: Cell) {
       editor.remove(cell);
+      return session;
+    },
+    /** Clicks `face` with the track tool `times` times. */
+    cycleTrack(face: Face, times = 1) {
+      for (let i = 0; i < times; i++) editor.cycleTrack(face);
+      return session;
+    },
+    liftTrack(face: Face) {
+      editor.liftTrack(face);
       return session;
     },
     clear() {

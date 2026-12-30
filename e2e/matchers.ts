@@ -1,7 +1,8 @@
 import { expect as base } from "@playwright/test";
 import type { Cell } from "../src/cell";
 import type { SavedView } from "../src/persistence";
-import type { Target, Vec3 } from "../src/picking";
+import type { Mode, Target, Vec3 } from "../src/picking";
+import type { Face, Piece } from "../src/track";
 import type { CubesGame } from "./game";
 
 /** How long a game-state matcher keeps retrying before it fails. */
@@ -13,10 +14,14 @@ const STILL_WINDOW_MS = 300;
 const formatCell = (cell: readonly number[]) => `[${cell.join(", ")}]`;
 const sortCells = (cells: Cell[]) =>
   cells.toSorted((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
-const describeTarget = (t: Target | null) =>
-  t
-    ? `${t.kind === "place" ? "a ghost" : "a removal highlight"} at ${formatCell(t.cell)}`
-    : "nothing";
+const formatFace = ({ cell, side }: Face) => `the ${side} face of ${formatCell(cell)}`;
+function describeTarget(t: Target | null): string {
+  if (!t) return "nothing";
+  if (t.kind === "layTrack") return `track to lay on ${formatFace(t.face)}`;
+  if (t.kind === "liftTrack") return `track to lift from ${formatFace(t.face)}`;
+  return `${t.kind === "place" ? "a ghost" : "a removal highlight"} at ${formatCell(t.cell)}`;
+}
+const sameFace = (a: Face, b: Face) => formatFace(a) === formatFace(b);
 
 /**
  * Retries `read` until `check` passes or the timeout runs out, like Playwright's
@@ -74,6 +79,29 @@ export const expect = base.extend({
       (t) => t?.kind === "remove" && formatCell(t.cell) === formatCell(cell),
       (t) => `it shows ${describeTarget(t)}`,
       `to show a removal highlight at ${formatCell(cell)}`,
+    );
+  },
+
+  /** The world has `piece` on `face`, or no track there when `piece` is null. */
+  async toHaveTrack(game: CubesGame, face: Face, piece: Piece | null) {
+    const pieceOn = async () => (await game.tracks()).find(([f]) => sameFace(f, face))?.[1] ?? null;
+    return poll(
+      this.isNot,
+      pieceOn,
+      (actual) => actual === piece,
+      (actual) => `it has ${actual ?? "no"} track there`,
+      `to have ${piece ?? "no"} track on ${formatFace(face)}`,
+    );
+  },
+
+  /** The game is using this tool. */
+  async toBeInMode(game: CubesGame, mode: Mode) {
+    return poll(
+      this.isNot,
+      game.mode,
+      (actual) => actual === mode,
+      (actual) => `it is in ${actual} mode`,
+      `to be in ${mode} mode`,
     );
   },
 

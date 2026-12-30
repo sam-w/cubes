@@ -2,7 +2,8 @@ import type { Cell } from "./cell";
 import type { Game } from "./game";
 import type { IsoCamera } from "./iso-camera";
 import type { SavedView } from "./persistence";
-import type { Target, Vec3 } from "./picking";
+import type { Mode, Target, Vec3 } from "./picking";
+import type { Face, Piece } from "./track";
 import type { World } from "./world";
 
 /**
@@ -11,6 +12,10 @@ import type { World } from "./world";
  */
 export interface TestHook {
   cubes(): Cell[];
+  /** Every face with track on it, and its piece. */
+  tracks(): [Face, Piece][];
+  /** The tool in use. */
+  mode(): Mode;
   view(): SavedView;
   /** What a click would do right now, as shown by the hover preview. */
   hoverTarget(): Target | null;
@@ -39,6 +44,8 @@ export function installTestHook({
   if (!new URLSearchParams(location.search).has("e2e")) return;
   window.cubesTestHook = {
     cubes: () => [...world.cells()],
+    tracks: () => [...world.tracks()],
+    mode: () => game.mode,
     view: () => camera.view,
     hoverTarget: () => game.hoverTarget,
     screenPointOf: (point) => camera.toScreen(point),

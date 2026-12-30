@@ -148,6 +148,10 @@ describe("keyboard commands", () => {
     expect(held).toRunCommands("rotateLeft");
   });
 
+  it("toggles the track tool only once while T is held", () => {
+    expect(gesture().keyDown("KeyT").keyDown("KeyT").keyDown("KeyT")).toRunCommands("toggleTrack");
+  });
+
   it("keeps undoing while Ctrl+Z is held", () => {
     expect(gesture().keyDown("Control").keyDown("KeyZ").keyDown("KeyZ")).toRunCommands(
       "undo",

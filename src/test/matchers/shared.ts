@@ -23,3 +23,7 @@ export function result<T>({ pass, isNot, actual, expected, describe, subject }: 
 }
 
 export const formatCell = (cell: readonly number[]): string => `[${cell.join(", ")}]`;
+
+/** E.g. "the +y face of [1, 0, 2]". */
+export const formatFace = ({ cell, side }: { cell: readonly number[]; side: string }): string =>
+  `the ${side} face of ${formatCell(cell)}`;

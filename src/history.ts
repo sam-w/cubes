@@ -1,4 +1,5 @@
 import type { Cell } from "./cell";
+import { type Face, nextPiece } from "./track";
 import type { Edit, World } from "./world";
 
 type Listener = () => void;
@@ -6,9 +7,18 @@ type Listener = () => void;
 /** Oldest edits are dropped past this many, to bound memory. */
 const MAX_UNDO = 500;
 
-const undoChanges = ({ added, removed }: Edit) => ({ add: removed, remove: added });
-const redoChanges = ({ added, removed }: Edit) => ({ add: added, remove: removed });
-const isNoOp = ({ added, removed }: Edit) => added.length === 0 && removed.length === 0;
+const undoChanges = ({ added, removed, tracks }: Edit) => ({
+  add: removed,
+  remove: added,
+  tracks: tracks.map(({ face, from }) => ({ face, piece: from })),
+});
+const redoChanges = ({ added, removed, tracks }: Edit) => ({
+  add: added,
+  remove: removed,
+  tracks: tracks.map(({ face, to }) => ({ face, piece: to })),
+});
+const isNoOp = ({ added, removed, tracks }: Edit) =>
+  added.length === 0 && removed.length === 0 && tracks.length === 0;
 
 /** Makes every change to the world undoable. All player edits should go through here. */
 export class Editor {
@@ -34,7 +44,18 @@ export class Editor {
     this.#record(this.world.apply({ remove: [cell] }));
   }
 
-  /** Removes every cube as a single undoable edit. */
+  /** Swaps the track on a face for the next piece in the click cycle. */
+  cycleTrack(face: Face): void {
+    const piece = nextPiece(this.world.trackAt(face)) ?? null;
+    this.#record(this.world.apply({ tracks: [{ face, piece }] }));
+  }
+
+  /** Takes the track off a face. */
+  liftTrack(face: Face): void {
+    this.#record(this.world.apply({ tracks: [{ face, piece: null }] }));
+  }
+
+  /** Removes every cube, and the track on them, as a single undoable edit. */
   clear(): void {
     this.#record(this.world.apply({ remove: [...this.world.cells()] }));
   }

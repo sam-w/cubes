@@ -69,6 +69,17 @@ body {
   background: rgb(255 255 255 / 0.14);
 }
 
+/* A tool that's switched on. */
+.panel-button[aria-pressed="true"] {
+  color: #1d2027;
+  background: #e8b86b;
+}
+
+.panel-button[aria-pressed="true"]:hover {
+  color: #1d2027;
+  background: #f0c886;
+}
+
 .panel-button.danger:hover:not(:disabled) {
   color: #ff6b6b;
   background: rgb(255 77 77 / 0.12);

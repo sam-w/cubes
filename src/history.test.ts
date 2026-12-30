@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { editSession } from "./test/helpers";
+import { editSession, topOf } from "./test/helpers";
 
 describe("undo", () => {
   it("takes back a placed cube", () => {
@@ -48,5 +48,43 @@ describe("redo", () => {
 
   it("is discarded by a new edit", () => {
     expect(editSession().place([1, 0, 0]).undo().place([2, 0, 0]).editor).not.toBeRedoable();
+  });
+});
+
+describe("undoing track", () => {
+  const top = topOf([0, 0, 0]);
+
+  it("takes back one click at a time", () => {
+    expect(editSession([0, 0, 0]).cycleTrack(top, 3).undo().world).toHaveTrack(top, "left-right");
+  });
+
+  it("puts back lifted track", () => {
+    expect(editSession([0, 0, 0]).cycleTrack(top).liftTrack(top).undo().world).toHaveTrack(
+      top,
+      "bottom-top",
+    );
+  });
+
+  it("puts back the track on a removed cube", () => {
+    const { world } = editSession([0, 0, 0]).cycleTrack(top).remove([0, 0, 0]).undo();
+    expect(world).toHaveTrack(top, "bottom-top");
+  });
+
+  it("puts back all track after delete all", () => {
+    expect(editSession([0, 0, 0]).cycleTrack(top, 3).clear().undo().world).toHaveTrack(
+      top,
+      "cross",
+    );
+  });
+
+  it("redoes a click", () => {
+    expect(editSession([0, 0, 0]).cycleTrack(top).undo().redo().world).toHaveTrack(
+      top,
+      "bottom-top",
+    );
+  });
+
+  it("skips lifting track from a bare face", () => {
+    expect(editSession([0, 0, 0]).liftTrack(top).editor).not.toBeUndoable();
   });
 });

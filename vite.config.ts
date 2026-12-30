@@ -13,6 +13,7 @@ export default defineConfig({
       "src/test/matchers/rays.ts",
       "src/test/matchers/slots.ts",
       "src/test/matchers/storage.ts",
+      "src/test/matchers/track.ts",
       "src/test/matchers/world.ts",
     ],
   },

@@ -72,7 +72,7 @@ export class CubeMeshes {
   }
 
   /** Applies an edit, touching only the instances it changed: O(edit size), not O(world size). */
-  apply({ added, removed }: Edit): void {
+  apply({ added, removed }: Pick<Edit, "added" | "removed">): void {
     const dirty: number[] = [];
     for (const cell of removed) this.#removeInstance(cell, dirty);
     this.#ensureCapacity(this.#slots.count + added.length);

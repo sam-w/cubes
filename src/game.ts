@@ -5,8 +5,9 @@ import { Highlight } from "./highlight";
 import type { Editor } from "./history";
 import type { Command } from "./input";
 import type { IsoCamera } from "./iso-camera";
-import { type Button, type Target, resolveTarget } from "./picking";
+import { type Button, type Mode, type Target, resolveTarget } from "./picking";
 import { pickHit } from "./raycast";
+import { TrackMeshes } from "./track-meshes";
 import type { World } from "./world";
 
 /** What the control panel needs to know to enable or disable its buttons. */
@@ -14,6 +15,8 @@ export interface GameStatus {
   canUndo: boolean;
   canRedo: boolean;
   hasCubes: boolean;
+  /** True while clicks lay track instead of building cubes. */
+  trackMode: boolean;
 }
 
 export interface GameOptions {
@@ -28,6 +31,9 @@ export interface GameOptions {
 /** Connects input to the world and keeps the scene in step with it. */
 export class Game implements ControlTarget {
   readonly cubes: CubeMeshes;
+  readonly #tracks = new TrackMeshes();
+  #mode: Mode = "build";
+  readonly #statusListeners = new Set<() => void>();
   readonly #highlight = new Highlight();
   readonly #world: World;
   readonly #editor: Editor;
@@ -48,18 +54,25 @@ export class Game implements ControlTarget {
       scene.add(next);
     });
     this.cubes.apply({ added: [...world.cells()], removed: [] });
-    scene.add(this.cubes.mesh, this.#highlight.group);
+    this.#tracks.apply({ tracks: [...world.tracks()].map(([face, to]) => ({ face, to })) });
+    scene.add(this.cubes.mesh, this.#tracks.group, this.#highlight.group);
     world.onChange((edit) => {
       this.cubes.apply(edit);
+      this.#tracks.apply(edit);
       this.preview(this.#previewButton);
     });
   }
 
-  /** Calls `listener` with the status now and after every edit, undo or redo. */
+  /** Calls `listener` with the status now and after every edit, undo, redo or tool change. */
   onStatusChange(listener: (status: GameStatus) => void): void {
     const report = () => listener(this.#status());
     this.#editor.onChange(report);
+    this.#statusListeners.add(report);
     report();
+  }
+
+  get mode(): Mode {
+    return this.#mode;
   }
 
   pointerAt(px: number, py: number): void {
@@ -77,6 +90,8 @@ export class Game implements ControlTarget {
     const target = this.#hoverTarget;
     if (target?.kind === "place") this.#editor.place(target.cell);
     if (target?.kind === "remove") this.#editor.remove(target.cell);
+    if (target?.kind === "layTrack") this.#editor.cycleTrack(target.face);
+    if (target?.kind === "liftTrack") this.#editor.liftTrack(target.face);
   }
 
   command(command: Command): void {
@@ -86,6 +101,7 @@ export class Game implements ControlTarget {
       clear: () => this.#editor.clear(),
       rotateLeft: () => this.#camera.rotate(1),
       rotateRight: () => this.#camera.rotate(-1),
+      toggleTrack: () => this.#toggleTrack(),
     };
     actions[command]();
   }
@@ -99,8 +115,14 @@ export class Game implements ControlTarget {
   preview(button: Button): void {
     this.#requestRender();
     this.#previewButton = button;
-    this.#hoverTarget = resolveTarget(this.#hit(), button);
+    this.#hoverTarget = resolveTarget(this.#hit(), button, this.#mode, this.#world);
     this.#highlight.show(this.#hoverTarget);
+  }
+
+  #toggleTrack(): void {
+    this.#mode = this.#mode === "track" ? "build" : "track";
+    this.preview(this.#previewButton);
+    for (const report of this.#statusListeners) report();
   }
 
   #hit() {
@@ -114,6 +136,7 @@ export class Game implements ControlTarget {
       canUndo: this.#editor.canUndo,
       canRedo: this.#editor.canRedo,
       hasCubes: this.#world.size > 0,
+      trackMode: this.#mode === "track",
     };
   }
 }

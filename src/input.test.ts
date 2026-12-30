@@ -106,6 +106,20 @@ describe("keyboard shortcuts", () => {
   });
 });
 
+describe("the track tool shortcut", () => {
+  it("toggles track laying with T", () => {
+    expect(keyPress("KeyT")).toTrigger("toggleTrack");
+  });
+
+  it("ignores Ctrl+T, which belongs to the browser", () => {
+    expect(keyPress("KeyT", { ctrlKey: true })).toTriggerNothing();
+  });
+
+  it("ignores Shift+T", () => {
+    expect(keyPress("KeyT", { shiftKey: true, key: "T" })).toTriggerNothing();
+  });
+});
+
 describe("keyboard shortcuts on other layouts", () => {
   it("undoes with Ctrl+Z on a US keyboard", () => {
     expect(ctrlKeyOn("qwerty", "z")).toTrigger("undo");

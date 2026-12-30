@@ -14,6 +14,9 @@ const ICONS: Record<Command, string> = {
   clear:
     '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>' +
     '<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  toggleTrack:
+    '<path d="M2 17 17 2"/><path d="m2 14 8 8"/><path d="m5 11 8 8"/><path d="m8 8 8 8"/>' +
+    '<path d="m11 5 8 8"/><path d="m14 2 8 8"/><path d="M7 22 22 7"/>',
 };
 
 interface ButtonSpec {
@@ -23,10 +26,14 @@ interface ButtonSpec {
   /** The shortcut for assistive tech, as `aria-keyshortcuts` spells it. */
   keys?: string;
   danger?: boolean;
+  /** An on/off tool rather than a one-off action: shown pressed while on. */
+  toggle?: boolean;
 }
 
 /** Buttons top to bottom; `null` draws a divider. */
 const LAYOUT: (ButtonSpec | null)[] = [
+  { command: "toggleTrack", label: "Lay track", shortcut: "T", keys: "T", toggle: true },
+  null,
   { command: "undo", label: "Undo", shortcut: `${MOD}Z`, keys: "Meta+Z Control+Z" },
   {
     command: "redo",
@@ -47,6 +54,7 @@ function createButton(spec: ButtonSpec, onCommand: (command: Command) => void): 
   button.className = spec.danger ? "panel-button danger" : "panel-button";
   button.setAttribute("aria-label", spec.label);
   if (spec.keys) button.setAttribute("aria-keyshortcuts", spec.keys);
+  if (spec.toggle) button.setAttribute("aria-pressed", "false");
   button.dataset.tooltip = spec.shortcut ? `${spec.label}  ${spec.shortcut}` : spec.label;
   button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[spec.command]}</svg>`;
   // A mouse press doesn't focus the button, so a later Space or Enter can't repeat the action
@@ -80,7 +88,8 @@ export class Panel {
     parent.append(root);
   }
 
-  update({ canUndo, canRedo, hasCubes }: GameStatus): void {
+  update({ canUndo, canRedo, hasCubes, trackMode }: GameStatus): void {
+    this.#buttons.get("toggleTrack")?.setAttribute("aria-pressed", String(trackMode));
     this.#setEnabled("undo", canUndo);
     this.#setEnabled("redo", canRedo);
     this.#setEnabled("clear", hasCubes);

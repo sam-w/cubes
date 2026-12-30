@@ -1,39 +1,86 @@
 import type { Cell } from "./cell";
-import { World } from "./world";
+import { type Side, type Piece, isPiece, isSide } from "./track";
+import { type TrackChange, World } from "./world";
 
 /** The subset of the Web Storage API we use, so tests can pass a fake. */
 export type KeyValueStore = Pick<Storage, "getItem" | "setItem">;
 
 const STORAGE_KEY = "cubes:world";
-const FORMAT_VERSION = 1;
+const FORMAT_VERSION = 2;
+
+/** Track on one face: the cube's cell, which side, and the piece. */
+type SavedTrack = [x: number, y: number, z: number, side: Side, piece: Piece];
 
 interface SavedWorld {
   version: typeof FORMAT_VERSION;
   cubes: Cell[];
+  tracks: SavedTrack[];
 }
+
+/** Version 1 had cubes and no track. */
+interface SavedWorldV1 {
+  version: 1;
+  cubes: Cell[];
+}
+
+export interface SavedContents {
+  cubes: Cell[];
+  tracks: TrackChange[];
+}
+
+const NOTHING: SavedContents = { cubes: [], tracks: [] };
 
 const isCell = (value: unknown): value is Cell =>
   Array.isArray(value) && value.length === 3 && value.every(Number.isInteger);
 
-/** Parses saved data, returning no cubes for anything missing, corrupt or from another version. */
-export function parseSavedCubes(raw: string | null): Cell[] {
-  if (!raw) return [];
+const isSavedTrack = (value: unknown): value is SavedTrack =>
+  Array.isArray(value) &&
+  value.length === 5 &&
+  isCell(value.slice(0, 3)) &&
+  isSide(value[3]) &&
+  isPiece(value[4]);
+
+const toTrackChange = ([x, y, z, side, piece]: SavedTrack): TrackChange => ({
+  face: { cell: [x, y, z], side },
+  piece,
+});
+
+function readContents(data: Partial<SavedWorld> | Partial<SavedWorldV1>): SavedContents {
+  if ((data.version !== 1 && data.version !== FORMAT_VERSION) || !Array.isArray(data.cubes)) {
+    return NOTHING;
+  }
+  const tracks = "tracks" in data && Array.isArray(data.tracks) ? data.tracks : [];
+  return {
+    cubes: data.cubes.filter(isCell),
+    tracks: data.version === 1 ? [] : tracks.filter(isSavedTrack).map(toTrackChange),
+  };
+}
+
+/** Parses saved data, returning nothing for anything missing, corrupt or from another version. */
+export function parseSavedWorld(raw: string | null): SavedContents {
+  if (!raw) return NOTHING;
   try {
-    const data = JSON.parse(raw) as Partial<SavedWorld>;
-    if (data.version !== FORMAT_VERSION || !Array.isArray(data.cubes)) return [];
-    return data.cubes.filter(isCell);
+    return readContents(JSON.parse(raw) as Partial<SavedWorld>);
   } catch {
-    return [];
+    return NOTHING;
   }
 }
 
-export const serializeWorld = (world: World): string =>
-  JSON.stringify({ version: FORMAT_VERSION, cubes: [...world.cells()] } satisfies SavedWorld);
+export function serializeWorld(world: World): string {
+  const tracks = [...world.tracks()].map(([{ cell, side }, piece]): SavedTrack => [
+    ...cell,
+    side,
+    piece,
+  ]);
+  const saved: SavedWorld = { version: FORMAT_VERSION, cubes: [...world.cells()], tracks };
+  return JSON.stringify(saved);
+}
 
 /** Builds a world from storage and saves it back after every change. */
 export function persistentWorld(store: KeyValueStore): World {
   const world = new World();
-  for (const cell of parseSavedCubes(store.getItem(STORAGE_KEY))) world.add(cell);
+  const { cubes, tracks } = parseSavedWorld(store.getItem(STORAGE_KEY));
+  world.apply({ add: cubes, tracks });
   world.onChange(() => store.setItem(STORAGE_KEY, serializeWorld(world)));
   return world;
 }
