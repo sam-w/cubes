@@ -16,6 +16,7 @@ const trackpadScroll = (deltaX: number, deltaY: number) =>
 const pinch = (deltaY: number) => classifyWheel({ deltaX: 0, deltaY, ctrlKey: true });
 const press = (code: string, modifiers: Partial<KeyInput> = {}) =>
   shortcutFor({
+    key: "",
     code,
     metaKey: false,
     ctrlKey: false,
@@ -112,21 +113,20 @@ describe("keyboard shortcuts", () => {
   });
 });
 
-// Known bug: shortcuts read the physical key (`code`), not the letter typed (`key`).
 describe("keyboard shortcuts on other layouts", () => {
   it("undoes with Ctrl+Z on a US keyboard", () => {
     expect(ctrlKeyOn("qwerty", "z")).toTrigger("undo");
   });
 
-  it.fails("undoes with Ctrl+Z on a German keyboard", () => {
+  it("undoes with Ctrl+Z on a German keyboard", () => {
     expect(ctrlKeyOn("qwertz", "z")).toTrigger("undo");
   });
 
-  it.fails("redoes with Ctrl+Y on a German keyboard", () => {
+  it("redoes with Ctrl+Y on a German keyboard", () => {
     expect(ctrlKeyOn("qwertz", "y")).toTrigger("redo");
   });
 
-  it.fails("undoes with Ctrl+Z on a French keyboard", () => {
+  it("undoes with Ctrl+Z on a French keyboard", () => {
     expect(ctrlKeyOn("azerty", "z")).toTrigger("undo");
   });
 });

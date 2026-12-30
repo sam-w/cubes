@@ -74,10 +74,8 @@ test.describe("removing", () => {
   });
 });
 
-// Known bug: the browser sends one pointerup, for the last button released, so a press
-// that began with the other button is never cleared (controls.ts).
 test.describe("pressing two mouse buttons together", () => {
-  test.fail("doesn't pan when the mouse moves afterwards", async ({ openGame }) => {
+  test("doesn't pan when the mouse moves afterwards", async ({ openGame }) => {
     const game = await openGame();
     await game.pressBothButtons(groundPoint(0.5, 0.5));
     const before = await game.view();
@@ -85,7 +83,7 @@ test.describe("pressing two mouse buttons together", () => {
     await expect(game).not.toHavePannedFrom(before);
   });
 
-  test.fail("still builds on the next click", async ({ openGame }) => {
+  test("still builds on the next click", async ({ openGame }) => {
     const game = await openGame();
     await game.pressBothButtons(groundPoint(0.5, 0.5));
     await game.click(groundPoint(3.5, 3.5));
@@ -108,16 +106,14 @@ test.describe("camera", () => {
     await expect(game).toHavePannedFrom(before);
   });
 
-  // Known bug: a pan key released with a modifier down stays held (controls.ts).
   for (const modifier of ["Control", "Meta", "Alt"]) {
-    test.fail(
-      `stops panning when a pan key is released while ${modifier} is held`,
-      async ({ openGame }) => {
-        const game = await openGame();
-        await game.releaseKeyWhileHolding("KeyD", modifier);
-        await expect(game).toHoldStill();
-      },
-    );
+    test(`stops panning when a pan key is released while ${modifier} is held`, async ({
+      openGame,
+    }) => {
+      const game = await openGame();
+      await game.releaseKeyWhileHolding("KeyD", modifier);
+      await expect(game).toHoldStill();
+    });
   }
 
   test("rotates the world with the arrow keys", async ({ openGame }) => {

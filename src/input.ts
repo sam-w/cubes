@@ -26,22 +26,28 @@ const KEY_DIRECTIONS: Record<string, readonly [x: number, y: number]> = {
 /** Actions triggered by a key press or a panel button. */
 export type Command = "undo" | "redo" | "clear" | "rotateLeft" | "rotateRight";
 
-export type KeyInput = Pick<KeyboardEvent, "code" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey">;
+export type KeyInput = Pick<
+  KeyboardEvent,
+  "key" | "code" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey"
+>;
+
+/**
+ * The letter a key types, so Ctrl+Z means the key labelled Z on any layout. Falls back to
+ * the key's position (`code`) when it doesn't type a Latin letter, e.g. on a Cyrillic layout.
+ */
+const letterOf = ({ key, code }: KeyInput): string =>
+  /^[a-z]$/i.test(key) ? key.toLowerCase() : code.replace(/^Key/, "").toLowerCase();
 
 /**
  * Keyboard shortcuts: Cmd/Ctrl+Z undo, Cmd/Ctrl+Shift+Z or Ctrl+Y redo,
  * Left/Right arrows rotate the world.
  */
-export function shortcutFor({
-  code,
-  metaKey,
-  ctrlKey,
-  shiftKey,
-  altKey,
-}: KeyInput): Command | null {
+export function shortcutFor(input: KeyInput): Command | null {
+  const { code, metaKey, ctrlKey, shiftKey, altKey } = input;
   const mod = metaKey || ctrlKey;
-  if (mod && code === "KeyZ") return shiftKey ? "redo" : "undo";
-  if (mod && code === "KeyY") return "redo";
+  const letter = letterOf(input);
+  if (mod && letter === "z") return shiftKey ? "redo" : "undo";
+  if (mod && letter === "y") return "redo";
   if (mod || altKey) return null;
   if (code === "ArrowLeft") return "rotateLeft";
   if (code === "ArrowRight") return "rotateRight";

@@ -36,8 +36,8 @@ export interface ControlTarget {
 interface Press {
   /** Button as the game sees it (Ctrl+left becomes right). */
   button: number;
-  /** Button the browser reported, used to match the release. */
-  rawButton: number;
+  /** The pointer that pressed, so only its release or cancel ends the press. */
+  pointerId: number;
   startX: number;
   startY: number;
   lastX: number;
@@ -60,6 +60,8 @@ export class Controls {
     canvas.addEventListener("pointerdown", (e) => this.#onPointerDown(e));
     canvas.addEventListener("pointermove", (e) => this.#onPointerMove(e));
     canvas.addEventListener("pointerup", (e) => this.#onPointerUp(e));
+    canvas.addEventListener("pointercancel", (e) => this.#onPointerCancel(e));
+    canvas.addEventListener("lostpointercapture", (e) => this.#onPointerCancel(e));
     canvas.addEventListener("pointerleave", () => this.#press || target.leave());
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     canvas.addEventListener("wheel", (e) => this.#onWheel(e), { passive: false });
@@ -87,7 +89,7 @@ export class Controls {
     const button = effectiveButton(e.button, e.ctrlKey);
     this.#press = {
       button,
-      rawButton: e.button,
+      pointerId: e.pointerId,
       startX: x,
       startY: y,
       lastX: x,
@@ -132,15 +134,27 @@ export class Controls {
     this.target.setPanning(true);
   }
 
+  /**
+   * Ends the press. Pressing a second button mid-press fires no pointerdown, and the release
+   * comes as one pointerup for whichever button is let go last, so its `button` isn't checked.
+   */
   #onPointerUp(e: PointerEvent): void {
     const press = this.#press;
-    if (!press || press.rawButton !== e.button) return;
+    if (press?.pointerId !== e.pointerId) return;
     this.#press = null;
     this.canvas.releasePointerCapture(e.pointerId);
     this.target.setPanning(false);
     const button = MOUSE_BUTTON[press.button];
     if (!press.dragging && button) this.target.click(button);
     if (!press.dragging) this.target.setRemoveMode(this.#removeHeld);
+  }
+
+  /** The browser took the pointer away mid-press: end the press without clicking. */
+  #onPointerCancel(e: PointerEvent): void {
+    if (this.#press?.pointerId !== e.pointerId) return;
+    this.#press = null;
+    this.target.setPanning(false);
+    this.target.setRemoveMode(this.#removeHeld);
   }
 
   #onWheel(e: WheelEvent): void {
@@ -154,11 +168,15 @@ export class Controls {
 
   #onKey(e: KeyboardEvent, down: boolean): void {
     if (isRemoveModifier(e.key)) this.#setRemoveHeld(down);
+    // macOS sends no keyup for keys let go while Cmd is held, so forget them all when Cmd is.
+    if (!down && e.key === "Meta") this.#held.clear();
     if (down && this.#runShortcut(e)) return;
-    if (!isPanKey(e.code) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!isPanKey(e.code)) return;
+    // Always honour a release, even with a modifier down, or the key stays held for good.
+    if (!down) this.#held.delete(e.code);
+    if (!down || e.metaKey || e.ctrlKey || e.altKey) return;
     e.preventDefault();
-    if (down) this.#held.add(e.code);
-    else this.#held.delete(e.code);
+    this.#held.add(e.code);
   }
 
   /** Returns true if the key press was a shortcut. Holding an arrow doesn't keep spinning. */
