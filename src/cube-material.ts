@@ -33,16 +33,21 @@ function createFaceTexture(): DataTexture {
   return texture;
 }
 
-/** GLSL twin of `cornerOcclusion` in `occlusion.ts`; computes all four corners of a face. */
-const vertexHeader = /* glsl */ `
+/** GLSL for cube-mesh shaders: the per-instance neighbour mask, and 1.0 where `offset` holds a cube. */
+export const NEIGHBOUR_GLSL = /* glsl */ `
   attribute uint ${OCCLUSION_ATTRIBUTE};
-  varying vec4 vCornerOcclusion;
-  varying vec2 vFaceUv;
 
   float neighbour(ivec3 offset) {
     uint bit = uint((offset.x + 1) * 9 + (offset.y + 1) * 3 + (offset.z + 1));
     return float((${OCCLUSION_ATTRIBUTE} >> bit) & 1u);
   }
+`;
+
+/** GLSL twin of `cornerOcclusion` in `occlusion.ts`; computes all four corners of a face. */
+const vertexHeader = /* glsl */ `
+  ${NEIGHBOUR_GLSL}
+  varying vec4 vCornerOcclusion;
+  varying vec2 vFaceUv;
 
   float cornerOcclusion(ivec3 n, ivec3 u, ivec3 v) {
     float side1 = neighbour(n + u);

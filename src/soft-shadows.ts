@@ -1,4 +1,4 @@
-import { MeshDepthMaterial, ShaderChunk } from "three";
+import { ShaderChunk } from "three";
 
 /**
  * Soft shadows that don't leak light into contact corners, or darken lit faces.
@@ -11,10 +11,10 @@ import { MeshDepthMaterial, ShaderChunk } from "three";
  *
  * - Receivers use a receiver-plane depth bias: each sample is compared against the depth the
  *   receiving face itself has at that sample, worked out from the face's normal.
- * - Casters are drawn into the shadow map shrunk by about a texel. That lifts a resting cube's
- *   bottom clear of the surface it stands on, so it is no longer flush with it and reads as an
- *   occluder, and moves each cube's back faces away from its own lit faces, so those can't
- *   shadow themselves near their edges. Shadows shrink by the same sub-pixel amount.
+ * - Casters are drawn into the shadow map shrunk by about a texel (cube-caster.ts). That lifts
+ *   a resting cube's bottom clear of the surface it stands on, so it is no longer flush with it
+ *   and reads as an occluder, and moves each cube's back faces away from its own lit faces, so
+ *   those can't shadow themselves near their edges. Shadows shrink by the same sub-pixel amount.
  */
 
 /**
@@ -23,27 +23,12 @@ import { MeshDepthMaterial, ShaderChunk } from "three";
  */
 const CASTER_INSET_TEXELS = 1;
 
-/** Current caster inset in world units, shared by every caster material (there is one sun). */
-const casterInset = { value: 0 };
+/** Current caster inset in world units, for the caster material's shader (there is one sun). */
+export const shadowCasterInset = { value: 0 };
 
 /** Tells the casters the shadow map's current texel size in world units; call when it changes. */
 export function setShadowTexelSize(worldUnits: number): void {
-  casterInset.value = CASTER_INSET_TEXELS * worldUnits;
-}
-
-/** Depth material for the shadow pass that shrinks unit cubes (centred on the origin) inward. */
-export function createCubeCasterMaterial(): MeshDepthMaterial {
-  const material = new MeshDepthMaterial();
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uCasterInset = casterInset;
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nuniform float uCasterInset;")
-      .replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\ntransformed *= 1.0 - 2.0 * uCasterInset;",
-      );
-  };
-  return material;
+  shadowCasterInset.value = CASTER_INSET_TEXELS * worldUnits;
 }
 
 /** The disk samples in three's PCF `getShadow`; the patch must find exactly this many. */

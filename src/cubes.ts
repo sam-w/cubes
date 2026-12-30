@@ -7,10 +7,10 @@ import {
   Matrix4,
 } from "three";
 import type { Cell } from "./cell";
+import { createCubeCasterMaterial } from "./cube-caster";
 import { OCCLUSION_ATTRIBUTE, createCubeMaterial } from "./cube-material";
 import { InstanceSlots } from "./instance-slots";
 import { cellsAround, occlusionMask } from "./occlusion";
-import { createCubeCasterMaterial } from "./soft-shadows";
 import type { Edit, World } from "./world";
 
 const INITIAL_CAPACITY = 256;

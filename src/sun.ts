@@ -7,7 +7,7 @@ import { receiveShadowsWithoutLeaks, setShadowTexelSize } from "./soft-shadows";
  * The sun stays fixed in the world: rotating the view changes which shades face the camera,
  * and shadows keep pointing the same way relative to the cubes.
  */
-const SUN_DIRECTION = new Vector3(2, 4, 1).normalize();
+export const SUN_DIRECTION = new Vector3(2, 4, 1).normalize();
 const UP = new Vector3(0, 1, 0);
 /** The shadow map's horizontal and vertical axes, as seen from the sun. */
 const SHADOW_RIGHT = new Vector3().crossVectors(UP, SUN_DIRECTION).normalize();
