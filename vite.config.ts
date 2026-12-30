@@ -7,6 +7,7 @@ export default defineConfig({
     // Custom matchers, one file per area. Each also declares its matcher types.
     setupFiles: [
       "src/test/matchers/clicks.ts",
+      "src/test/matchers/occlusion.ts",
       "src/test/matchers/rays.ts",
       "src/test/matchers/slots.ts",
       "src/test/matchers/storage.ts",
