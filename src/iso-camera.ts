@@ -1,5 +1,6 @@
 import { PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from "three";
 import { type SavedView, normalizeTurns } from "./persistence";
+import { Tween } from "./tween";
 
 /** World units visible top-to-bottom at zoom 1. */
 const VIEW_HEIGHT = 14;
@@ -13,6 +14,9 @@ const FOV = 10;
 /** Isometric viewing direction before rotation: the camera looks along -(1,1,1). */
 const BASE_DIRECTION = new Vector3(1, 1, 1).normalize();
 const UP = new Vector3(0, 1, 0);
+const QUARTER_TURN = Math.PI / 2;
+/** Length of the 90° rotation animation. Zero when the user prefers reduced motion. */
+const ROTATION_MS = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220;
 const GROUND = new Plane(new Vector3(0, 1, 0), 0);
 
 const clampZoom = (zoom: number): number => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
@@ -32,6 +36,12 @@ export class IsoCamera {
   #zoom = 1;
   /** Counter-clockwise quarter turns of the world, 0–3. */
   #turns = 0;
+  /**
+   * Animated camera yaw in radians. Its target keeps accumulating rather than
+   * wrapping, so each rotation always animates the short way round.
+   */
+  readonly #yaw = new Tween(0);
+  #now = 0;
   readonly #raycaster = new Raycaster();
   readonly #viewport = new Vector2(1, 1);
 
@@ -45,18 +55,29 @@ export class IsoCamera {
     this.update();
   }
 
-  /**
-   * Camera rotation about the vertical axis, in radians. Turning the world
-   * counter-clockwise means orbiting the camera clockwise, hence the minus.
-   */
+  /** Current (possibly mid-animation) camera rotation about the vertical axis, in radians. */
   get yaw(): number {
-    return (-this.#turns * Math.PI) / 2;
+    return this.#yaw.sample(this.#now);
   }
 
-  /** Rotates the world by quarter turns (positive = counter-clockwise) about the screen centre. */
+  /**
+   * Starts rotating the world by quarter turns (positive = counter-clockwise) about the
+   * screen centre. Turning the world counter-clockwise orbits the camera clockwise,
+   * hence the minus.
+   */
   rotate(quarterTurns: number): void {
     this.#turns = normalizeTurns(this.#turns + quarterTurns);
+    this.#yaw.to(this.#yaw.target - quarterTurns * QUARTER_TURN, this.#now, ROTATION_MS);
     this.update();
+  }
+
+  /** Advances animations to `now` (ms). Returns true if the view changed and needs redrawing. */
+  tick(now: number): boolean {
+    const wasAnimating = this.#yaw.isActive(this.#now);
+    this.#now = now;
+    if (!wasAnimating) return false;
+    this.update();
+    return true;
   }
 
   update(): void {
@@ -75,6 +96,7 @@ export class IsoCamera {
     this.target.set(x, 0, z);
     this.#zoom = clampZoom(zoom);
     this.#turns = normalizeTurns(turns);
+    this.#yaw.jump(-this.#turns * QUARTER_TURN);
     this.update();
   }
 

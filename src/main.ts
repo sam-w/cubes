@@ -57,6 +57,7 @@ renderer.setAnimationLoop((now) => {
   controls.tick(Math.min((now - last) / 1000, 0.1));
   last = now;
   viewSaver.tick();
+  if (camera.tick(now)) game.cameraMoved();
   if (!game.dirty) return;
   game.dirty = false;
   grid.follow(camera.target, camera.pixelsPerUnit);
