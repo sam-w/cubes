@@ -1,5 +1,6 @@
 import { DirectionalLight, Mesh, PlaneGeometry, ShadowMaterial, type Scene, Vector3 } from "three";
 import type { IsoCamera } from "./iso-camera";
+import { receiveShadowsWithoutLeaks, setShadowTexelSize } from "./soft-shadows";
 
 /**
  * Light hits the top and the four sides at different strengths so each gets its own shade.
@@ -37,6 +38,7 @@ function createShadowGround(): Mesh {
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   });
+  material.onBeforeCompile = receiveShadowsWithoutLeaks;
   const ground = new Mesh(
     new PlaneGeometry(GROUND_SIZE, GROUND_SIZE).rotateX(-Math.PI / 2),
     material,
@@ -55,8 +57,10 @@ export class Sun {
     this.light.castShadow = true;
     shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
     shadow.radius = SHADOW_SOFTNESS;
-    shadow.bias = -0.0005;
-    shadow.normalBias = 0.02;
+    // No depth or normal offsets: back faces cast (three's default), so lit faces can't shadow
+    // themselves, and offsets would lift shadows away from contacts. See soft-shadows.ts.
+    shadow.bias = 0;
+    shadow.normalBias = 0;
     shadow.camera.near = 1;
     shadow.camera.far = LIGHT_DISTANCE * 2;
     scene.add(this.light, this.light.target, this.#ground);
@@ -65,8 +69,10 @@ export class Sun {
   /** Re-aims the sun and its shadow area at the current view. */
   follow(camera: IsoCamera): void {
     const radius = shadowRadius(camera);
+    const texel = (2 * radius) / SHADOW_MAP_SIZE;
     this.#fitShadowCamera(radius);
-    const target = this.#snapToTexels(camera.target, (2 * radius) / SHADOW_MAP_SIZE);
+    setShadowTexelSize(texel);
+    const target = this.#snapToTexels(camera.target, texel);
     this.light.target.position.copy(target);
     this.light.position.copy(SUN_DIRECTION).multiplyScalar(LIGHT_DISTANCE).add(target);
     this.light.target.updateMatrixWorld();

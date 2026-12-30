@@ -5,6 +5,7 @@ import {
   RGBAFormat,
   SRGBColorSpace,
 } from "three";
+import { receiveShadowsWithoutLeaks } from "./soft-shadows";
 
 const TEXTURE_SIZE = 64;
 const BORDER_PX = 3;
@@ -80,16 +81,21 @@ const fragmentMain = /* glsl */ `
   diffuseColor.rgb *= mix(1.0, ${AO_DARKEST.toFixed(2)}, occlusion / 3.0);
 `;
 
+function addAmbientOcclusion(shader: { vertexShader: string; fragmentShader: string }): void {
+  shader.vertexShader = shader.vertexShader
+    .replace("#include <common>", `#include <common>\n${vertexHeader}`)
+    .replace("#include <begin_vertex>", `#include <begin_vertex>\n${vertexMain}`);
+  shader.fragmentShader = shader.fragmentShader
+    .replace("#include <common>", `#include <common>\n${fragmentHeader}`)
+    .replace("#include <map_fragment>", `#include <map_fragment>\n${fragmentMain}`);
+}
+
 /** The cube material: bordered faces with ambient occlusion read from `OCCLUSION_ATTRIBUTE`. */
 export function createCubeMaterial(): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ color: "#e8b86b", map: createFaceTexture() });
   material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", `#include <common>\n${vertexHeader}`)
-      .replace("#include <begin_vertex>", `#include <begin_vertex>\n${vertexMain}`);
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\n${fragmentHeader}`)
-      .replace("#include <map_fragment>", `#include <map_fragment>\n${fragmentMain}`);
+    receiveShadowsWithoutLeaks(shader);
+    addAmbientOcclusion(shader);
   };
   return material;
 }

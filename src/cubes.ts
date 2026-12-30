@@ -10,17 +10,24 @@ import type { Cell } from "./cell";
 import { OCCLUSION_ATTRIBUTE, createCubeMaterial } from "./cube-material";
 import { InstanceSlots } from "./instance-slots";
 import { cellsAround, occlusionMask } from "./occlusion";
+import { createCubeCasterMaterial } from "./soft-shadows";
 import type { Edit, World } from "./world";
 
 const INITIAL_CAPACITY = 256;
 
 /** A mesh for `capacity` cubes. Its occlusion masks live on the shared geometry. */
-function createMesh(geometry: BoxGeometry, material: Material, capacity: number): InstancedMesh {
+function createMesh(
+  geometry: BoxGeometry,
+  material: Material,
+  casterMaterial: Material,
+  capacity: number,
+): InstancedMesh {
   const mesh = new InstancedMesh(geometry, material, capacity);
   // Culling one mesh saves little, and would need an O(n) bounding sphere after every edit.
   mesh.frustumCulled = false;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
+  mesh.customDepthMaterial = casterMaterial;
   return mesh;
 }
 
@@ -45,7 +52,9 @@ function markDirty(attribute: InstancedBufferAttribute, dirty: number[]): void {
 export class CubeMeshes {
   readonly #geometry = new BoxGeometry(1, 1, 1);
   readonly #material = createCubeMaterial();
-  #mesh = createMesh(this.#geometry, this.#material, INITIAL_CAPACITY);
+  /** Draws the cubes into the shadow map; see soft-shadows.ts. */
+  readonly #casterMaterial = createCubeCasterMaterial();
+  #mesh = createMesh(this.#geometry, this.#material, this.#casterMaterial, INITIAL_CAPACITY);
   #occlusion = createOcclusion(INITIAL_CAPACITY);
   readonly #slots = new InstanceSlots();
   readonly #matrix = new Matrix4();
@@ -111,7 +120,7 @@ export class CubeMeshes {
     if (needed <= capacity) return;
     const old = this.#mesh;
     const size = Math.max(needed, capacity * 2);
-    this.#mesh = createMesh(this.#geometry, this.#material, size);
+    this.#mesh = createMesh(this.#geometry, this.#material, this.#casterMaterial, size);
     this.#mesh.instanceMatrix.array.set(old.instanceMatrix.array);
     this.#mesh.count = old.count;
     const occlusion = createOcclusion(size);
