@@ -27,7 +27,7 @@ Stack: Three.js, Vite, TypeScript (strict), pnpm.
 ## Tests
 
 - Tests read as specs: each test body should be 1–3 lines.
-- Put repeated setup and assertion plumbing into well-named helpers in `src/test/helpers.ts`
+- Put repeated setup and assertion plumbing into well-named helpers in `src/test/helpers/`
   (e.g. `topFaceOf(cell)`, `leftClick(hit)`, `aimAt(topCentreOf(cell))`), not inline in tests.
 - **Prefer a well-named custom matcher over a generic assertion.** Write
   `expect(click).toPlaceAt([2, 1, 3])`, not `expect(click).toEqual({ kind: "place", cell: [2, 1, 3] })`;
