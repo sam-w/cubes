@@ -1,4 +1,4 @@
-import { AmbientLight, Color, DirectionalLight, Scene, Vector3, WebGLRenderer } from "three";
+import { AmbientLight, Color, PCFShadowMap, Scene, WebGLRenderer } from "three";
 import { Controls } from "./controls";
 import { Game } from "./game";
 import { Editor } from "./history";
@@ -7,22 +7,21 @@ import { IsoCamera } from "./iso-camera";
 import { installTestHook } from "./test-hook";
 import { Panel } from "./panel";
 import { createViewSaver, loadView, persistentWorld } from "./persistence";
+import { Sun } from "./sun";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game");
 if (!canvas) throw new Error("Missing #game canvas");
 
 const renderer = new WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = PCFShadowMap;
 
 const scene = new Scene();
 scene.background = new Color("#1d2027");
-// Light hits the top, right and left faces at different strengths so each gets its own shade.
-// It turns with the camera, so the shading on screen stays the same after a rotation.
-const SUN_DIRECTION = new Vector3(2, 4, 1);
-const sun = new DirectionalLight("#ffffff", 2.2);
-scene.add(new AmbientLight("#ffffff", 0.9), sun);
+scene.add(new AmbientLight("#ffffff", 0.9));
+const sun = new Sun(scene);
 
-const UP = new Vector3(0, 1, 0);
 const camera = new IsoCamera();
 const grid = createGrid();
 scene.add(grid.mesh);
@@ -63,6 +62,6 @@ renderer.setAnimationLoop((now) => {
   if (!game.dirty) return;
   game.dirty = false;
   grid.follow(camera.target, camera.pixelsPerUnit);
-  sun.position.copy(SUN_DIRECTION).applyAxisAngle(UP, camera.yaw);
+  sun.follow(camera);
   renderer.render(scene, camera.camera);
 });

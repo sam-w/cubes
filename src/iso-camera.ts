@@ -106,6 +106,16 @@ export class IsoCamera {
     this.update();
   }
 
+  /** World units visible top-to-bottom at the view target. */
+  get visibleHeight(): number {
+    return VIEW_HEIGHT / this.#zoom;
+  }
+
+  /** Viewport width divided by height. */
+  get aspect(): number {
+    return this.camera.aspect;
+  }
+
   /** Approximate on-screen size of one world unit, in CSS pixels. */
   get pixelsPerUnit(): number {
     return (this.#viewport.y * this.#zoom) / VIEW_HEIGHT;

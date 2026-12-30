@@ -34,6 +34,11 @@ function createFaceTexture(): DataTexture {
   return texture;
 }
 
+function castsShadows(mesh: InstancedMesh): void {
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+}
+
 /** Renders every cube in the world as instances of one mesh. */
 export class CubeMeshes {
   readonly #geometry = new BoxGeometry(1, 1, 1);
@@ -46,6 +51,7 @@ export class CubeMeshes {
     this.#mesh.count = 0;
     // Culling one mesh saves little, and would need an O(n) bounding sphere after every edit.
     this.#mesh.frustumCulled = false;
+    castsShadows(this.#mesh);
   }
 
   get mesh(): InstancedMesh {
@@ -97,6 +103,7 @@ export class CubeMeshes {
     const old = this.#mesh;
     this.#mesh = new InstancedMesh(this.#geometry, this.#material, Math.max(needed, capacity * 2));
     this.#mesh.frustumCulled = false;
+    castsShadows(this.#mesh);
     this.#mesh.instanceMatrix.array.set(old.instanceMatrix.array);
     this.#mesh.count = old.count;
     this.onMeshReplaced(old, this.#mesh);
