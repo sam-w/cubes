@@ -63,6 +63,31 @@ function isWaiting(world: TrackWorld, faceEdge: FaceEdge): boolean {
   return !!piece && armsOf(piece).includes(across.edge);
 }
 
+/**
+ * How track crossing an edge carries on: onto a face lying the same way ("flat"), over the
+ * cube's own edge onto its next face ("outside", the rail digs into the edge), or up or down a
+ * wall ("inside", the rail lifts off the corner).
+ */
+export type Bend = "flat" | "outside" | "inside";
+
+/** How track joins up across `edge` of `face`, or undefined if nothing meets it there. */
+export function bendAt(world: TrackWorld, faceEdge: FaceEdge): Bend | undefined {
+  if (!isWaiting(world, faceEdge)) return undefined;
+  const { face } = faceAcross(world, faceEdge);
+  if (face.side === faceEdge.face.side) return "flat";
+  return same(face.cell, faceEdge.face.cell) ? "outside" : "inside";
+}
+
+/** The bends at each of `face`'s edges that track joins up across. */
+export function bendsOf(world: TrackWorld, face: Face): Partial<Record<Edge, Bend>> {
+  const bends: Partial<Record<Edge, Bend>> = {};
+  for (const edge of EDGES) {
+    const bend = bendAt(world, { face, edge });
+    if (bend) bends[edge] = bend;
+  }
+  return bends;
+}
+
 /** The edges of `face` that track on neighbouring faces runs up to. */
 export const waitingEdges = (world: TrackWorld, face: Face): Edge[] =>
   EDGES.filter((edge) => isWaiting(world, { face, edge }));

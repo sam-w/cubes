@@ -8,3 +8,4 @@ export * from "./occlusion";
 export * from "./input";
 export * from "./interaction";
 export * from "./track";
+export * from "./rails";

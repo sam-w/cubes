@@ -8,9 +8,10 @@ import {
 } from "three";
 import type { Cell } from "./cell";
 import { createCubeCasterMaterial } from "./cube-caster";
-import { OCCLUSION_ATTRIBUTE, createCubeMaterial } from "./cube-material";
+import { OCCLUSION_ATTRIBUTE, SLOT_ATTRIBUTE, createCubeMaterial } from "./cube-material";
 import { InstanceSlots } from "./instance-slots";
 import { cellsAround, occlusionMask } from "./occlusion";
+import { slotMask } from "./track-slots";
 import type { Edit, World } from "./world";
 
 const INITIAL_CAPACITY = 256;
@@ -31,11 +32,18 @@ function createMesh(
   return mesh;
 }
 
-/** A per-instance ambient occlusion mask attribute for `capacity` cubes. */
-function createOcclusion(capacity: number): InstancedBufferAttribute {
+/** A per-instance bit mask attribute (occlusion or slots) for `capacity` cubes. */
+function createMask(capacity: number): InstancedBufferAttribute {
   const attribute = new InstancedBufferAttribute(new Uint32Array(capacity), 1);
   attribute.gpuType = IntType;
   return attribute;
+}
+
+/** A copy of a mask attribute with room for `size` cubes. */
+function grow(old: InstancedBufferAttribute, size: number): InstancedBufferAttribute {
+  const mask = createMask(size);
+  mask.array.set(old.array);
+  return mask;
 }
 
 /** Marks just the span of instances that changed for upload. */
@@ -55,7 +63,8 @@ export class CubeMeshes {
   /** Draws the cubes into the shadow map; see soft-shadows.ts. */
   readonly #casterMaterial = createCubeCasterMaterial();
   #mesh = createMesh(this.#geometry, this.#material, this.#casterMaterial, INITIAL_CAPACITY);
-  #occlusion = createOcclusion(INITIAL_CAPACITY);
+  #occlusion = createMask(INITIAL_CAPACITY);
+  #slotMasks = createMask(INITIAL_CAPACITY);
   readonly #slots = new InstanceSlots();
   readonly #matrix = new Matrix4();
 
@@ -65,6 +74,7 @@ export class CubeMeshes {
   ) {
     this.#mesh.count = 0;
     this.#geometry.setAttribute(OCCLUSION_ATTRIBUTE, this.#occlusion);
+    this.#geometry.setAttribute(SLOT_ATTRIBUTE, this.#slotMasks);
   }
 
   get mesh(): InstancedMesh {
@@ -72,16 +82,18 @@ export class CubeMeshes {
   }
 
   /** Applies an edit, touching only the instances it changed: O(edit size), not O(world size). */
-  apply({ added, removed }: Pick<Edit, "added" | "removed">): void {
+  apply({ added, removed, tracks = [] }: Pick<Edit, "added" | "removed"> & Partial<Edit>): void {
     const dirty: number[] = [];
     for (const cell of removed) this.#removeInstance(cell, dirty);
     this.#ensureCapacity(this.#slots.count + added.length);
     for (const cell of added) this.#addInstance(cell, dirty);
-    this.#refreshOcclusionAround([...added, ...removed], dirty);
+    const retracked = tracks.map(({ face }) => face.cell);
+    this.#refreshAround([...added, ...removed, ...retracked], dirty);
     this.#mesh.count = this.#slots.count;
     if (dirty.length === 0) return;
     markDirty(this.#mesh.instanceMatrix, dirty);
     markDirty(this.#occlusion, dirty);
+    markDirty(this.#slotMasks, dirty);
   }
 
   #removeInstance(cell: Cell, dirty: number[]): void {
@@ -89,6 +101,7 @@ export class CubeMeshes {
     if (!removal?.moved) return;
     this.#place(removal.slot, removal.moved.cell);
     this.#occlusion.setX(removal.slot, this.#occlusion.getX(removal.moved.from));
+    this.#slotMasks.setX(removal.slot, this.#slotMasks.getX(removal.moved.from));
     dirty.push(removal.slot);
   }
 
@@ -103,14 +116,18 @@ export class CubeMeshes {
     this.#mesh.setMatrixAt(slot, this.#matrix.makeTranslation(x + 0.5, y + 0.5, z + 0.5));
   }
 
-  /** A cube's shading depends on the cubes around it, so an edit reshades its neighbourhood. */
-  #refreshOcclusionAround(edited: Cell[], dirty: number[]): void {
+  /**
+   * A cube's shading depends on the cubes around it, and its slots on the track around it, so
+   * an edit reshades its neighbourhood.
+   */
+  #refreshAround(edited: Cell[], dirty: number[]): void {
     const reshaded = new Set<number>();
     for (const cell of edited.flatMap(cellsAround)) {
       const slot = this.#slots.slotOf(cell);
       if (slot === undefined || reshaded.has(slot)) continue;
       reshaded.add(slot);
       this.#occlusion.setX(slot, occlusionMask(this.world, cell));
+      this.#slotMasks.setX(slot, slotMask(this.world, cell));
       dirty.push(slot);
     }
   }
@@ -123,10 +140,10 @@ export class CubeMeshes {
     this.#mesh = createMesh(this.#geometry, this.#material, this.#casterMaterial, size);
     this.#mesh.instanceMatrix.array.set(old.instanceMatrix.array);
     this.#mesh.count = old.count;
-    const occlusion = createOcclusion(size);
-    occlusion.array.set(this.#occlusion.array);
-    this.#occlusion = occlusion;
-    this.#geometry.setAttribute(OCCLUSION_ATTRIBUTE, occlusion);
+    this.#occlusion = grow(this.#occlusion, size);
+    this.#slotMasks = grow(this.#slotMasks, size);
+    this.#geometry.setAttribute(OCCLUSION_ATTRIBUTE, this.#occlusion);
+    this.#geometry.setAttribute(SLOT_ATTRIBUTE, this.#slotMasks);
     this.onMeshReplaced(old, this.#mesh);
     old.dispose();
   }

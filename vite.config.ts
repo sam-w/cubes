@@ -10,6 +10,7 @@ export default defineConfig({
       "src/test/matchers/input.ts",
       "src/test/matchers/interaction.ts",
       "src/test/matchers/occlusion.ts",
+      "src/test/matchers/rails.ts",
       "src/test/matchers/rays.ts",
       "src/test/matchers/slots.ts",
       "src/test/matchers/storage.ts",

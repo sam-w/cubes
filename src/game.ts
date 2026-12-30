@@ -7,6 +7,7 @@ import type { Command } from "./input";
 import type { IsoCamera } from "./iso-camera";
 import { type Button, type Mode, type Target, resolveTarget } from "./picking";
 import { pickHit } from "./raycast";
+import { SlotMeshes } from "./slot-meshes";
 import { TrackMeshes } from "./track-meshes";
 import type { World } from "./world";
 
@@ -32,7 +33,8 @@ export interface GameOptions {
 /** Connects input to the world and keeps the scene in step with it. */
 export class Game implements ControlTarget {
   readonly cubes: CubeMeshes;
-  readonly #tracks = new TrackMeshes();
+  readonly #tracks: TrackMeshes;
+  readonly #trackSlots: SlotMeshes;
   #mode: Mode = "build";
   readonly #statusListeners = new Set<() => void>();
   readonly #highlight = new Highlight();
@@ -54,12 +56,17 @@ export class Game implements ControlTarget {
       scene.remove(old);
       scene.add(next);
     });
-    this.cubes.apply({ added: [...world.cells()], removed: [] });
-    this.#tracks.apply({ tracks: [...world.tracks()].map(([face, to]) => ({ face, to })) });
-    scene.add(this.cubes.mesh, this.#tracks.group, this.#highlight.group);
+    this.#tracks = new TrackMeshes(world);
+    this.#trackSlots = new SlotMeshes(world);
+    const loaded = { added: [...world.cells()], removed: [], tracks: [] };
+    this.cubes.apply(loaded);
+    this.#tracks.apply(loaded);
+    this.#trackSlots.apply(loaded);
+    scene.add(this.cubes.mesh, this.#tracks.group, this.#trackSlots.group, this.#highlight.group);
     world.onChange((edit) => {
       this.cubes.apply(edit);
       this.#tracks.apply(edit);
+      this.#trackSlots.apply(edit);
       this.preview(this.#previewButton);
     });
   }

@@ -108,3 +108,27 @@ describe("later clicks next to waiting track", () => {
     expect(session.cycleTrack(top, 7).world).toHaveTrack(top, "bottom-top");
   });
 });
+
+describe("how track carries on across an edge", () => {
+  const rightEdge = { face: top, edge: "right" } as const;
+
+  it("runs flat onto the next top face along", () => {
+    const session = editSession(origin, [1, 0, 0]).withTrack(topOf([1, 0, 0]), "left-right");
+    expect(session.world).toBendAt(rightEdge, "flat");
+  });
+
+  it("bends outside, over the cube's own edge, onto its side", () => {
+    const session = editSession(origin).withTrack(rightOf(origin), "bottom-top");
+    expect(session.world).toBendAt(rightEdge, "outside");
+  });
+
+  it("bends inside, up onto a wall", () => {
+    const session = editSession(origin, [1, 1, 0]).withTrack(backLeftOf([1, 1, 0]), "bottom-top");
+    expect(session.world).toBendAt(rightEdge, "inside");
+  });
+
+  it("doesn't join up where the face across has no track to the edge", () => {
+    const session = editSession(origin).withTrack(rightOf(origin), "left-right");
+    expect(session.world).toBendAt(rightEdge, "none");
+  });
+});

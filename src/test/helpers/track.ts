@@ -1,6 +1,7 @@
 import type { Cell } from "../../cell";
 import { type Hit, resolveTarget } from "../../picking";
-import { type Edge, type Face, type Piece, edgeDirection } from "../../track";
+import { type Edge, type Face, type Piece, SIDES, edgeDirection, normalOf } from "../../track";
+import { slotBit } from "../../track-slots";
 import type { World } from "../../world";
 import { worldWith } from "./world";
 
@@ -32,3 +33,16 @@ export const leftClickIn = (world: World, hit: Hit) => resolveTarget(hit, "left"
 
 /** The world direction from a face's centre to one of its edges. */
 export const edgeOf = (face: Face, edge: Edge) => edgeDirection(face.side, edge);
+
+// Slots
+
+const perpendicular = (a: readonly number[], b: readonly number[]) =>
+  a.every((v, i) => v * (b[i] ?? 0) === 0);
+
+/** `slotBit` for every pair of neighbouring faces of a cube: each of its 12 edges, twice. */
+export const slotBitsOfEveryEdge = (): number[] =>
+  SIDES.flatMap((a) =>
+    SIDES.filter((b) => a !== b && perpendicular(normalOf(a), normalOf(b))).map((b) =>
+      slotBit(normalOf(a), normalOf(b)),
+    ),
+  );

@@ -1,7 +1,9 @@
 import { expect } from "vitest";
 import type { Cell } from "../../cell";
 import type { Vec3 } from "../../picking";
-import type { Face, Piece } from "../../track";
+import type { Face, Piece, Side } from "../../track";
+import { type Bend, type FaceEdge, bendAt } from "../../track-connections";
+import { slotsOf } from "../../track-slots";
 import type { World } from "../../world";
 import { type MatcherContext, formatCell, formatFace, result } from "./shared";
 
@@ -14,6 +16,10 @@ interface TrackMatchers<R = unknown> {
   toBlockPlacingAt(cell: Cell): R;
   /** A direction vector points along `direction`. */
   toPointAlong(direction: Vec3): R;
+  /** Track crossing `edge` of `face` carries on with a `bend` (or doesn't join up, for none). */
+  toBendAt(faceEdge: FaceEdge, bend: Bend | "none"): R;
+  /** The world has a slot cut in `cell`'s edge between faces `sides`. */
+  toHaveSlotAt(cell: Cell, sides: [Side, Side]): R;
 }
 
 declare module "vitest" {
@@ -50,6 +56,31 @@ expect.extend({
       pass: blocked,
       message: () =>
         `expected world ${not}to block a cube at ${formatCell(cell)}, but it ${blocked ? "does" : "allows one"}`,
+    };
+  },
+  toBendAt(received: World, faceEdge: FaceEdge, bend: Bend | "none") {
+    const where = `the ${faceEdge.edge} edge of ${formatFace(faceEdge.face)}`;
+    const describe = (b: Bend | "none") =>
+      b === "none" ? `not join up across ${where}` : `bend ${b} across ${where}`;
+    const actual = bendAt(received, faceEdge) ?? "none";
+    return result({
+      pass: actual === bend,
+      isNot: this.isNot,
+      actual,
+      expected: bend,
+      describe,
+      subject: "track",
+    });
+  },
+  toHaveSlotAt(received: World, cell: Cell, [a, b]: [Side, Side]) {
+    const slots = slotsOf(received, cell);
+    const pass = slots.some((s) => s.includes(a) && s.includes(b));
+    const not = this.isNot ? "not " : "";
+    const found = slots.map((s) => s.join("/")).join(", ") || "none";
+    return {
+      pass,
+      message: () =>
+        `expected world ${not}to have a slot in the ${a}/${b} edge of ${formatCell(cell)}, but its slots are: ${found}`,
     };
   },
   toPointAlong(received: Vec3, direction: Vec3) {
