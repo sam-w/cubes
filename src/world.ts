@@ -1,7 +1,5 @@
 import { type Cell, type CellKey, cellKey, parseCellKey } from "./cell";
 
-type Listener = () => void;
-
 /** Cells to add and remove in one change. */
 export interface Changes {
   add?: readonly Cell[];
@@ -20,7 +18,7 @@ export interface Edit {
  */
 export class World {
   readonly #cubes = new Set<CellKey>();
-  readonly #listeners = new Set<Listener>();
+  readonly #listeners = new Set<(edit: Edit) => void>();
 
   has(cell: Cell): boolean {
     return this.#cubes.has(cellKey(cell));
@@ -40,8 +38,9 @@ export class World {
   apply({ add = [], remove = [] }: Changes): Edit {
     const removed = remove.filter((cell) => this.#cubes.delete(cellKey(cell)));
     const added = add.filter((cell) => this.#addKey(cellKey(cell)));
-    if (removed.length > 0 || added.length > 0) this.#emit();
-    return { added, removed };
+    const edit = { added, removed };
+    if (removed.length > 0 || added.length > 0) this.#emit(edit);
+    return edit;
   }
 
   #addKey(key: CellKey): boolean {
@@ -59,12 +58,12 @@ export class World {
   }
 
   /** Calls `listener` after every change. Returns an unsubscribe function. */
-  onChange(listener: Listener): () => void {
+  onChange(listener: (edit: Edit) => void): () => void {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);
   }
 
-  #emit(): void {
-    for (const listener of this.#listeners) listener();
+  #emit(edit: Edit): void {
+    for (const listener of this.#listeners) listener(edit);
   }
 }

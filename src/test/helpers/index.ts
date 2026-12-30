@@ -1,0 +1,6 @@
+/** Test helpers, one file per area. Import from "./test/helpers". */
+export * from "./clicks";
+export * from "./rays";
+export * from "./storage";
+export * from "./world";
+export * from "./slots";

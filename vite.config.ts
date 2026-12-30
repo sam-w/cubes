@@ -4,6 +4,13 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
-    setupFiles: ["src/test/matchers.ts"],
+    // Custom matchers, one file per area. Each also declares its matcher types.
+    setupFiles: [
+      "src/test/matchers/clicks.ts",
+      "src/test/matchers/rays.ts",
+      "src/test/matchers/slots.ts",
+      "src/test/matchers/storage.ts",
+      "src/test/matchers/world.ts",
+    ],
   },
 });

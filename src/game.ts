@@ -48,10 +48,10 @@ export class Game implements ControlTarget {
       scene.remove(old);
       scene.add(next);
     });
-    this.cubes.sync(world);
+    this.cubes.apply({ added: [...world.cells()], removed: [] });
     scene.add(this.cubes.mesh, this.#highlight.group);
-    world.onChange(() => {
-      this.cubes.sync(world);
+    world.onChange((edit) => {
+      this.cubes.apply(edit);
       this.refreshHover();
     });
     const reportStatus = () => onStatus(this.#status());
@@ -114,7 +114,7 @@ export class Game implements ControlTarget {
   #hit() {
     if (!this.#pointer) return null;
     const ndc = this.#camera.toNdc(this.#pointer.x, this.#pointer.y);
-    return pickHit(ndc, this.#camera, this.cubes);
+    return pickHit(ndc, this.#camera, this.#world);
   }
 
   #status(): GameStatus {

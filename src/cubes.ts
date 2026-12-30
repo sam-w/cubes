@@ -9,7 +9,8 @@ import {
   SRGBColorSpace,
 } from "three";
 import type { Cell } from "./cell";
-import type { World } from "./world";
+import { InstanceSlots } from "./instance-slots";
+import type { Edit } from "./world";
 
 const INITIAL_CAPACITY = 256;
 const TEXTURE_SIZE = 64;
@@ -38,31 +39,56 @@ export class CubeMeshes {
   readonly #geometry = new BoxGeometry(1, 1, 1);
   readonly #material = new MeshLambertMaterial({ color: "#e8b86b", map: createFaceTexture() });
   #mesh = new InstancedMesh(this.#geometry, this.#material, INITIAL_CAPACITY);
-  /** Cell for each instance index, for mapping raycast hits back to the world. */
-  #cells: Cell[] = [];
+  readonly #slots = new InstanceSlots();
+  readonly #matrix = new Matrix4();
 
   constructor(private readonly onMeshReplaced: (old: InstancedMesh, next: InstancedMesh) => void) {
     this.#mesh.count = 0;
+    // Culling one mesh saves little, and would need an O(n) bounding sphere after every edit.
+    this.#mesh.frustumCulled = false;
   }
 
   get mesh(): InstancedMesh {
     return this.#mesh;
   }
 
-  cellAt(instanceId: number): Cell | undefined {
-    return this.#cells[instanceId];
+  /** Applies an edit, touching only the instances it changed: O(edit size), not O(world size). */
+  apply({ added, removed }: Edit): void {
+    const dirty: number[] = [];
+    for (const cell of removed) this.#removeInstance(cell, dirty);
+    this.#ensureCapacity(this.#slots.count + added.length);
+    for (const cell of added) this.#addInstance(cell, dirty);
+    this.#mesh.count = this.#slots.count;
+    this.#upload(dirty);
   }
 
-  sync(world: World): void {
-    this.#cells = [...world.cells()];
-    this.#ensureCapacity(this.#cells.length);
-    const matrix = new Matrix4();
-    this.#cells.forEach(([x, y, z], i) => {
-      this.#mesh.setMatrixAt(i, matrix.makeTranslation(x + 0.5, y + 0.5, z + 0.5));
-    });
-    this.#mesh.count = this.#cells.length;
-    this.#mesh.instanceMatrix.needsUpdate = true;
-    this.#mesh.computeBoundingSphere();
+  #removeInstance(cell: Cell, dirty: number[]): void {
+    const removal = this.#slots.remove(cell);
+    if (!removal?.moved) return;
+    this.#place(removal.slot, removal.moved.cell);
+    dirty.push(removal.slot);
+  }
+
+  #addInstance(cell: Cell, dirty: number[]): void {
+    const slot = this.#slots.add(cell);
+    if (slot === null) return;
+    this.#place(slot, cell);
+    dirty.push(slot);
+  }
+
+  #place(slot: number, [x, y, z]: Cell): void {
+    this.#mesh.setMatrixAt(slot, this.#matrix.makeTranslation(x + 0.5, y + 0.5, z + 0.5));
+  }
+
+  /** Uploads just the span of instances that changed. */
+  #upload(dirty: number[]): void {
+    if (dirty.length === 0) return;
+    const first = dirty.reduce((a, b) => Math.min(a, b));
+    const last = dirty.reduce((a, b) => Math.max(a, b));
+    const attribute = this.#mesh.instanceMatrix;
+    attribute.clearUpdateRanges();
+    attribute.addUpdateRange(first * 16, (last - first + 1) * 16);
+    attribute.needsUpdate = true;
   }
 
   #ensureCapacity(needed: number): void {
@@ -70,6 +96,9 @@ export class CubeMeshes {
     if (needed <= capacity) return;
     const old = this.#mesh;
     this.#mesh = new InstancedMesh(this.#geometry, this.#material, Math.max(needed, capacity * 2));
+    this.#mesh.frustumCulled = false;
+    this.#mesh.instanceMatrix.array.set(old.instanceMatrix.array);
+    this.#mesh.count = old.count;
     this.onMeshReplaced(old, this.#mesh);
     old.dispose();
   }
