@@ -57,12 +57,8 @@ describe("clicking a face with the track tool", () => {
     expect(clicks(13)).toHaveTrack(top, "left-top+right-bottom");
   });
 
-  it("then clears the face", () => {
-    expect(clicks(14)).toHaveNoTrack(top);
-  });
-
-  it("then starts the cycle again", () => {
-    expect(clicks(15)).toHaveTrack(top, "bottom-top");
+  it("then wraps round to the first piece, never clearing the face", () => {
+    expect(clicks(14)).toHaveTrack(top, "bottom-top");
   });
 });
 

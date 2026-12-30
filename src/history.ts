@@ -51,7 +51,7 @@ export class Editor {
    */
   cycleTrack(face: Face): void {
     const current = this.world.trackAt(face);
-    const piece = current ? (nextPiece(current) ?? null) : firstPieceFor(this.world, face);
+    const piece = current ? nextPiece(current) : firstPieceFor(this.world, face);
     this.#record(this.world.apply({ tracks: [{ face, piece }] }));
   }
 

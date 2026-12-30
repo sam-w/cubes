@@ -95,8 +95,16 @@ describe("later clicks next to waiting track", () => {
     expect(session.cycleTrack(top, 2).world).toHaveTrack(top, "bottom-left");
   });
 
-  it("start again from the joining piece after the face is cleared", () => {
+  it("reach every piece, wrapping round from the last to the first", () => {
     const session = editSession(origin, [1, 0, 0]).withTrack(topOf([1, 0, 0]), "left-right");
-    expect(session.cycleTrack(top, 14).world).toHaveTrack(top, "left-right");
+    expect(session.cycleTrack(top, 13).world).toHaveTrack(top, "bottom-top");
+  });
+
+  it("reach straights and single curves after starting from a T junction", () => {
+    const session = editSession(origin, [1, 0, 0], [-1, 0, 0], [0, 0, 1])
+      .withTrack(topOf([1, 0, 0]), "left-right")
+      .withTrack(topOf([-1, 0, 0]), "left-right")
+      .withTrack(topOf([0, 0, 1]), "bottom-top");
+    expect(session.cycleTrack(top, 7).world).toHaveTrack(top, "bottom-top");
   });
 });

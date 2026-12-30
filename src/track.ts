@@ -44,7 +44,10 @@ export type Piece =
   | "bottom-left+top-right"
   | "left-top+right-bottom";
 
-/** The order clicking steps through. After the last piece the face is empty again. */
+/**
+ * The order clicking steps through. After the last piece it wraps round to the first: the
+ * face never goes empty from clicking, only when its track is lifted.
+ */
 export const PIECE_CYCLE: readonly Piece[] = [
   "bottom-top",
   "left-right",
@@ -64,11 +67,9 @@ export const PIECE_CYCLE: readonly Piece[] = [
 /** One run of rail: between two edges, or from an edge to the centre. */
 export type Route = readonly [from: Edge, to?: Edge];
 
-/** The piece after `piece` in the click cycle; `undefined` means no track. */
-export function nextPiece(piece: Piece | undefined): Piece | undefined {
-  if (!piece) return PIECE_CYCLE[0];
-  return PIECE_CYCLE[PIECE_CYCLE.indexOf(piece) + 1];
-}
+/** The piece after `piece` in the click cycle, wrapping round after the last. */
+export const nextPiece = (piece: Piece): Piece =>
+  PIECE_CYCLE[(PIECE_CYCLE.indexOf(piece) + 1) % PIECE_CYCLE.length] ?? piece;
 
 export const isPiece = (value: unknown): value is Piece => PIECE_CYCLE.includes(value as Piece);
 
