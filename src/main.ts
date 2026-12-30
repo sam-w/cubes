@@ -39,7 +39,6 @@ const game = new Game({
   editor,
   camera,
   scene,
-  canvas,
   onStatus: (status) => panel.update(status),
 });
 const controls = new Controls(canvas, camera, game);

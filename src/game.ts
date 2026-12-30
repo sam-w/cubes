@@ -21,7 +21,6 @@ export interface GameOptions {
   editor: Editor;
   camera: IsoCamera;
   scene: Scene;
-  canvas: HTMLCanvasElement;
   onStatus: (status: GameStatus) => void;
 }
 
@@ -32,19 +31,17 @@ export class Game implements ControlTarget {
   readonly #world: World;
   readonly #editor: Editor;
   readonly #camera: IsoCamera;
-  readonly #canvas: HTMLCanvasElement;
   #pointer: { x: number; y: number } | null = null;
   #hoverTarget: Target | null = null;
-  #removeMode = false;
-  #panning = false;
+  /** The button the preview currently shows the action of. */
+  #previewButton: Button = "left";
   /** Set when the next frame needs rendering. */
   dirty = true;
 
-  constructor({ world, editor, camera, scene, canvas, onStatus }: GameOptions) {
+  constructor({ world, editor, camera, scene, onStatus }: GameOptions) {
     this.#world = world;
     this.#editor = editor;
     this.#camera = camera;
-    this.#canvas = canvas;
     this.cubes = new CubeMeshes(world, (old, next) => {
       scene.remove(old);
       scene.add(next);
@@ -53,7 +50,7 @@ export class Game implements ControlTarget {
     scene.add(this.cubes.mesh, this.#highlight.group);
     world.onChange((edit) => {
       this.cubes.apply(edit);
-      this.refreshHover();
+      this.preview(this.#previewButton);
     });
     const reportStatus = () => onStatus(this.#status());
     editor.onChange(reportStatus);
@@ -66,11 +63,13 @@ export class Game implements ControlTarget {
 
   leave(): void {
     this.#pointer = null;
-    this.refreshHover();
+    this.preview(this.#previewButton);
   }
 
+  /** Does what the preview shows for `button`, refreshed first so the two always agree. */
   click(button: Button): void {
-    const target = resolveTarget(this.#hit(), button);
+    this.preview(button);
+    const target = this.#hoverTarget;
     if (target?.kind === "place") this.#editor.place(target.cell);
     if (target?.kind === "remove") this.#editor.remove(target.cell);
   }
@@ -86,17 +85,6 @@ export class Game implements ControlTarget {
     actions[command]();
   }
 
-  setRemoveMode(on: boolean): void {
-    if (this.#removeMode === on) return;
-    this.#removeMode = on;
-    if (!this.#panning) this.refreshHover();
-  }
-
-  setPanning(on: boolean): void {
-    this.#panning = on;
-    this.#canvas.style.cursor = on ? "grabbing" : "";
-  }
-
   /** The hover preview deliberately stays where it was until the next pointer gesture. */
   cameraMoved(): void {
     this.dirty = true;
@@ -107,9 +95,11 @@ export class Game implements ControlTarget {
     return this.#hoverTarget;
   }
 
-  refreshHover(): void {
+  /** Shows what a `button` click at the pointer would do. */
+  preview(button: Button): void {
     this.dirty = true;
-    this.#hoverTarget = resolveTarget(this.#hit(), this.#removeMode ? "right" : "left");
+    this.#previewButton = button;
+    this.#hoverTarget = resolveTarget(this.#hit(), button);
     this.#highlight.show(this.#hoverTarget);
   }
 

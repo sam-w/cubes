@@ -65,8 +65,7 @@ test.describe("removing", () => {
     await expect(game).toHaveCubes(cube);
   });
 
-  // Known bug: letting go of Ctrl during a press never turns remove mode off (controls.ts).
-  test.fail("drops the removal preview when Ctrl is let go during a pan", async ({ openGame }) => {
+  test("drops the removal preview when Ctrl is let go during a pan", async ({ openGame }) => {
     const game = await openGame({ cubes: [cube] });
     await game.ctrlDragReleasingCtrlHalfway(topCentreOf(cube), 180, 60);
     await game.hover(topCentreOf(cube));

@@ -6,3 +6,4 @@ export * from "./world";
 export * from "./slots";
 export * from "./occlusion";
 export * from "./keys";
+export * from "./interaction";

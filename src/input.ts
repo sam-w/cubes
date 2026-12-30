@@ -13,9 +13,6 @@ export const RIGHT_BUTTON = 2;
 export const effectiveButton = (button: number, ctrlKey: boolean): number =>
   button === LEFT_BUTTON && ctrlKey ? RIGHT_BUTTON : button;
 
-/** Holding Ctrl switches the hover preview to removal, because Ctrl+click is a right-click. */
-export const isRemoveModifier = (key: string): boolean => key === "Control";
-
 const KEY_DIRECTIONS: Record<string, readonly [x: number, y: number]> = {
   KeyW: [0, -1],
   KeyS: [0, 1],
