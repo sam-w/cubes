@@ -45,7 +45,7 @@ export class Game implements ControlTarget {
     this.#editor = editor;
     this.#camera = camera;
     this.#canvas = canvas;
-    this.cubes = new CubeMeshes((old, next) => {
+    this.cubes = new CubeMeshes(world, (old, next) => {
       scene.remove(old);
       scene.add(next);
     });

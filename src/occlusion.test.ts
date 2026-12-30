@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { cellsAround } from "./occlusion";
 import { leftCornerOf, rightCornerOf, topCornerOf, worldWith } from "./test/helpers";
 
 const CUBE = [0, 0, 0] as const;
@@ -40,5 +41,9 @@ describe("ambient occlusion", () => {
 
   it("darkens a left face where it meets a wall to its right", () => {
     expect(leftCornerOf(around([1, 0, 1]), CUBE, [1, -1])).toBeOccludedBy(1);
+  });
+
+  it("reshades the edited cube and all 26 around it", () => {
+    expect(cellsAround([5, 5, 5])).toHaveLength(27);
   });
 });

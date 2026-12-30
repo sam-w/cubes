@@ -20,6 +20,10 @@ const OFFSETS: readonly Cell[] = [-1, 0, 1].flatMap((dx) =>
   [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dz): Cell => [dx, dy, dz])),
 );
 
+/** `cell` and the 26 cells touching it: every cube whose shading changes when `cell` does. */
+export const cellsAround = ([x, y, z]: Cell): Cell[] =>
+  OFFSETS.map(([dx, dy, dz]): Cell => [x + dx, y + dy, z + dz]);
+
 /** Which cells around `cell` hold cubes, one bit per `neighbourBit`. */
 export function occlusionMask(world: World, [x, y, z]: Cell): number {
   let mask = 0;
