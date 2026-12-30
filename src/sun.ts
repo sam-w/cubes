@@ -2,11 +2,15 @@ import { DirectionalLight, Mesh, PlaneGeometry, ShadowMaterial, type Scene, Vect
 import type { IsoCamera } from "./iso-camera";
 
 /**
- * Light hits the top, right and left faces at different strengths so each gets its own shade.
- * It turns with the camera, so the shading on screen stays the same after a rotation.
+ * Light hits the top and the four sides at different strengths so each gets its own shade.
+ * The sun stays fixed in the world: rotating the view changes which shades face the camera,
+ * and shadows keep pointing the same way relative to the cubes.
  */
 const SUN_DIRECTION = new Vector3(2, 4, 1).normalize();
 const UP = new Vector3(0, 1, 0);
+/** The shadow map's horizontal and vertical axes, as seen from the sun. */
+const SHADOW_RIGHT = new Vector3().crossVectors(UP, SUN_DIRECTION).normalize();
+const SHADOW_UP = new Vector3().crossVectors(SUN_DIRECTION, SHADOW_RIGHT);
 const SHADOW_MAP_SIZE = 2048;
 /** Blur radius of shadow edges, in shadow-map texels. */
 const SHADOW_SOFTNESS = 4;
@@ -45,9 +49,6 @@ function createShadowGround(): Mesh {
 export class Sun {
   readonly light = new DirectionalLight("#ffffff", 2.2);
   readonly #ground = createShadowGround();
-  readonly #direction = new Vector3();
-  readonly #right = new Vector3();
-  readonly #up = new Vector3();
 
   constructor(scene: Scene) {
     const { shadow } = this.light;
@@ -63,12 +64,11 @@ export class Sun {
 
   /** Re-aims the sun and its shadow area at the current view. */
   follow(camera: IsoCamera): void {
-    this.#direction.copy(SUN_DIRECTION).applyAxisAngle(UP, camera.yaw);
     const radius = shadowRadius(camera);
     this.#fitShadowCamera(radius);
     const target = this.#snapToTexels(camera.target, (2 * radius) / SHADOW_MAP_SIZE);
     this.light.target.position.copy(target);
-    this.light.position.copy(this.#direction).multiplyScalar(LIGHT_DISTANCE).add(target);
+    this.light.position.copy(SUN_DIRECTION).multiplyScalar(LIGHT_DISTANCE).add(target);
     this.light.target.updateMatrixWorld();
     this.#ground.position.set(Math.round(target.x), 0, Math.round(target.z));
   }
@@ -88,13 +88,10 @@ export class Sun {
    * shadow map in steps it can't see instead of making shadow edges shimmer.
    */
   #snapToTexels(point: Vector3, texel: number): Vector3 {
-    this.#right.crossVectors(UP, this.#direction).normalize();
-    this.#up.crossVectors(this.#direction, this.#right);
     const snap = (axis: Vector3) => Math.round(point.dot(axis) / texel) * texel;
-    const along = point.dot(this.#direction);
     return new Vector3()
-      .addScaledVector(this.#right, snap(this.#right))
-      .addScaledVector(this.#up, snap(this.#up))
-      .addScaledVector(this.#direction, along);
+      .addScaledVector(SHADOW_RIGHT, snap(SHADOW_RIGHT))
+      .addScaledVector(SHADOW_UP, snap(SHADOW_UP))
+      .addScaledVector(SUN_DIRECTION, point.dot(SUN_DIRECTION));
   }
 }
