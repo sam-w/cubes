@@ -20,16 +20,23 @@ interface ButtonSpec {
   command: Command;
   label: string;
   shortcut?: string;
+  /** The shortcut for assistive tech, as `aria-keyshortcuts` spells it. */
+  keys?: string;
   danger?: boolean;
 }
 
 /** Buttons top to bottom; `null` draws a divider. */
 const LAYOUT: (ButtonSpec | null)[] = [
-  { command: "undo", label: "Undo", shortcut: `${MOD}Z` },
-  { command: "redo", label: "Redo", shortcut: IS_MAC ? "⇧⌘Z" : "Ctrl+Y" },
+  { command: "undo", label: "Undo", shortcut: `${MOD}Z`, keys: "Meta+Z Control+Z" },
+  {
+    command: "redo",
+    label: "Redo",
+    shortcut: IS_MAC ? "⇧⌘Z" : "Ctrl+Y",
+    keys: "Meta+Shift+Z Control+Shift+Z Control+Y",
+  },
   null,
-  { command: "rotateLeft", label: "Rotate left", shortcut: "←" },
-  { command: "rotateRight", label: "Rotate right", shortcut: "→" },
+  { command: "rotateLeft", label: "Rotate left", shortcut: "←", keys: "ArrowLeft" },
+  { command: "rotateRight", label: "Rotate right", shortcut: "→", keys: "ArrowRight" },
   null,
   { command: "clear", label: "Delete all", danger: true },
 ];
@@ -39,13 +46,14 @@ function createButton(spec: ButtonSpec, onCommand: (command: Command) => void): 
   button.type = "button";
   button.className = spec.danger ? "panel-button danger" : "panel-button";
   button.setAttribute("aria-label", spec.label);
+  if (spec.keys) button.setAttribute("aria-keyshortcuts", spec.keys);
   button.dataset.tooltip = spec.shortcut ? `${spec.label}  ${spec.shortcut}` : spec.label;
   button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[spec.command]}</svg>`;
-  button.addEventListener("click", () => {
-    onCommand(spec.command);
-    // Drop focus so Space/Enter can't repeat the action, e.g. a second Delete all.
-    button.blur();
-  });
+  // A mouse press doesn't focus the button, so a later Space or Enter can't repeat the action
+  // (a press that slides off never clicks, so it can't drop focus afterwards). Keyboard
+  // users still Tab to a button and keep their focus on it.
+  button.addEventListener("mousedown", (e) => e.preventDefault());
+  button.addEventListener("click", () => onCommand(spec.command));
   return button;
 }
 
@@ -67,6 +75,8 @@ export class Panel {
       this.#buttons.set(spec.command, button);
       root.append(button);
     }
+    // A trackpad pinch over the toolbar would otherwise zoom the whole page.
+    root.addEventListener("wheel", (e) => e.ctrlKey && e.preventDefault(), { passive: false });
     parent.append(root);
   }
 

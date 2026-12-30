@@ -110,6 +110,16 @@ export class CubesGame {
     await this.page.waitForFunction(() => window.cubesTestHook!.isSettled());
   }
 
+  /** Presses the mouse on a toolbar button, slides off it, and lets go: no click. */
+  async slideOffButton(label: string): Promise<void> {
+    const box = await this.button(label).boundingBox();
+    if (!box) throw new Error(`No "${label}" button on screen`);
+    await this.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await this.page.mouse.down();
+    await this.page.mouse.move(box.x - 200, box.y, { steps: 4 });
+    await this.page.mouse.up();
+  }
+
   button(label: string) {
     return this.page.getByRole("button", { name: label, exact: true });
   }

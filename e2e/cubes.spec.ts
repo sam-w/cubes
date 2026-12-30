@@ -168,6 +168,22 @@ test.describe("panel and history", () => {
   });
 });
 
+test.describe("toolbar focus", () => {
+  test("ignores Space after a press that slid off a button", async ({ openGame, page }) => {
+    const game = await openGame({ cubes: [cube] });
+    await game.slideOffButton("Delete all");
+    await page.keyboard.press("Space");
+    await expect(game).toHaveCubes(cube);
+  });
+
+  test("keeps keyboard focus on a button after using it", async ({ openGame, page }) => {
+    const game = await openGame({ cubes: [cube] });
+    await game.button("Rotate left").focus();
+    await page.keyboard.press("Enter");
+    await expect(game.button("Rotate left")).toBeFocused();
+  });
+});
+
 test.describe("persistence", () => {
   test("keeps cubes and the view across a reload", async ({ openGame }) => {
     const game = await openGame();
