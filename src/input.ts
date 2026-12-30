@@ -91,10 +91,21 @@ export function isTrackpad({ deltaX, deltaY, wheelDeltaY }: WheelInput): boolean
 
 const PINCH_ZOOM_SPEED = 0.01;
 const WHEEL_ZOOM_SPEED = 0.0015;
+/**
+ * Largest zoom step (as a log of the factor) one pinch event can make: one mouse notch's worth.
+ * Ctrl plus a mouse wheel arrives looking like a pinch, and would otherwise zoom ~2.7× a notch.
+ * Real pinch events carry small deltas, so they stay under it.
+ */
+const MAX_PINCH_STEP = 100 * WHEEL_ZOOM_SPEED;
+
+const pinchZoom = (step: number): WheelAction => ({
+  kind: "zoom",
+  factor: Math.exp(Math.min(MAX_PINCH_STEP, Math.max(-MAX_PINCH_STEP, step))),
+});
 
 /** Pinch (ctrl+wheel) and mouse wheel zoom; trackpad two-finger scroll pans. */
 export function classifyWheel(input: WheelInput): WheelAction {
-  if (input.ctrlKey) return { kind: "zoom", factor: Math.exp(-input.deltaY * PINCH_ZOOM_SPEED) };
+  if (input.ctrlKey) return pinchZoom(-input.deltaY * PINCH_ZOOM_SPEED);
   if (isTrackpad(input)) return { kind: "pan", dx: input.deltaX, dy: input.deltaY };
   return { kind: "zoom", factor: Math.exp(-input.deltaY * WHEEL_ZOOM_SPEED) };
 }
