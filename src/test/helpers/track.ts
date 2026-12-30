@@ -11,6 +11,8 @@ export const topOf = (cell: Cell): Face => ({ cell, side: "+y" });
 export const rightOf = (cell: Cell): Face => ({ cell, side: "+x" });
 /** The +Z face, which faces left on screen. */
 export const leftOf = (cell: Cell): Face => ({ cell, side: "+z" });
+/** The -X face, hidden from the default view unless something faces it. */
+export const backLeftOf = (cell: Cell): Face => ({ cell, side: "-x" });
 
 /** A world with a cube under `face`, track `piece` on it, and any other cubes. */
 export function worldWithTrack(face: Face, piece: Piece, ...cells: Cell[]): World {

@@ -1,6 +1,6 @@
 import type { Cell } from "../../cell";
 import { Editor } from "../../history";
-import type { Face } from "../../track";
+import type { Face, Piece } from "../../track";
 import { World } from "../../world";
 
 export function worldWith(...cells: Cell[]): World {
@@ -25,6 +25,11 @@ export function editSession(...cells: Cell[]) {
     },
     remove(cell: Cell) {
       editor.remove(cell);
+      return session;
+    },
+    /** Sets up `piece` on `face` directly, outside the undo history. */
+    withTrack(face: Face, piece: Piece) {
+      world.apply({ tracks: [{ face, piece }] });
       return session;
     },
     /** Clicks `face` with the track tool `times` times. */

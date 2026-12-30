@@ -1,5 +1,6 @@
 import type { Cell } from "./cell";
 import { type Face, nextPiece } from "./track";
+import { firstPieceFor } from "./track-connections";
 import type { Edit, World } from "./world";
 
 type Listener = () => void;
@@ -44,9 +45,13 @@ export class Editor {
     this.#record(this.world.apply({ remove: [cell] }));
   }
 
-  /** Swaps the track on a face for the next piece in the click cycle. */
+  /**
+   * Swaps the track on a face for the next piece in the click cycle. On an empty face the
+   * first piece joins up any track that runs to its edges.
+   */
   cycleTrack(face: Face): void {
-    const piece = nextPiece(this.world.trackAt(face)) ?? null;
+    const current = this.world.trackAt(face);
+    const piece = current ? (nextPiece(current) ?? null) : firstPieceFor(this.world, face);
     this.#record(this.world.apply({ tracks: [{ face, piece }] }));
   }
 
