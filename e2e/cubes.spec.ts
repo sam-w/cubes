@@ -64,6 +64,33 @@ test.describe("removing", () => {
     await expect(game).toHavePannedFrom(before);
     await expect(game).toHaveCubes(cube);
   });
+
+  // Known bug: letting go of Ctrl during a press never turns remove mode off (controls.ts).
+  test.fail("drops the removal preview when Ctrl is let go during a pan", async ({ openGame }) => {
+    const game = await openGame({ cubes: [cube] });
+    await game.ctrlDragReleasingCtrlHalfway(topCentreOf(cube), 180, 60);
+    await game.hover(topCentreOf(cube));
+    await expect(game).toShowGhostAt([0, 1, 0]);
+  });
+});
+
+// Known bug: the browser sends one pointerup, for the last button released, so a press
+// that began with the other button is never cleared (controls.ts).
+test.describe("pressing two mouse buttons together", () => {
+  test.fail("doesn't pan when the mouse moves afterwards", async ({ openGame }) => {
+    const game = await openGame();
+    await game.pressBothButtons(groundPoint(0.5, 0.5));
+    const before = await game.view();
+    await game.moveMouseBy(150, 60);
+    await expect(game).not.toHavePannedFrom(before);
+  });
+
+  test.fail("still builds on the next click", async ({ openGame }) => {
+    const game = await openGame();
+    await game.pressBothButtons(groundPoint(0.5, 0.5));
+    await game.click(groundPoint(3.5, 3.5));
+    await expect(game).toHaveCubes([3, 0, 3]);
+  });
 });
 
 test.describe("camera", () => {
@@ -80,6 +107,18 @@ test.describe("camera", () => {
     await game.holdKey("KeyD", 250);
     await expect(game).toHavePannedFrom(before);
   });
+
+  // Known bug: a pan key released with a modifier down stays held (controls.ts).
+  for (const modifier of ["Control", "Meta", "Alt"]) {
+    test.fail(
+      `stops panning when a pan key is released while ${modifier} is held`,
+      async ({ openGame }) => {
+        const game = await openGame();
+        await game.releaseKeyWhileHolding("KeyD", modifier);
+        await expect(game).toHoldStill();
+      },
+    );
+  }
 
   test("rotates the world with the arrow keys", async ({ openGame }) => {
     const game = await openGame();

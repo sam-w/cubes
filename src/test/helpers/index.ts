@@ -5,3 +5,4 @@ export * from "./storage";
 export * from "./world";
 export * from "./slots";
 export * from "./occlusion";
+export * from "./keys";

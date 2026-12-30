@@ -7,6 +7,7 @@ import {
   panDirection,
   shortcutFor,
 } from "./input";
+import { ctrlKeyOn } from "./test/helpers";
 
 const mouseWheel = (deltaY: number) =>
   classifyWheel({ deltaX: 0, deltaY, ctrlKey: false, wheelDeltaY: -1.2 * deltaY });
@@ -108,5 +109,24 @@ describe("keyboard shortcuts", () => {
 
   it("ignores a plain Z", () => {
     expect(press("KeyZ")).toBeNull();
+  });
+});
+
+// Known bug: shortcuts read the physical key (`code`), not the letter typed (`key`).
+describe("keyboard shortcuts on other layouts", () => {
+  it("undoes with Ctrl+Z on a US keyboard", () => {
+    expect(ctrlKeyOn("qwerty", "z")).toTrigger("undo");
+  });
+
+  it.fails("undoes with Ctrl+Z on a German keyboard", () => {
+    expect(ctrlKeyOn("qwertz", "z")).toTrigger("undo");
+  });
+
+  it.fails("redoes with Ctrl+Y on a German keyboard", () => {
+    expect(ctrlKeyOn("qwertz", "y")).toTrigger("redo");
+  });
+
+  it.fails("undoes with Ctrl+Z on a French keyboard", () => {
+    expect(ctrlKeyOn("azerty", "z")).toTrigger("undo");
   });
 });

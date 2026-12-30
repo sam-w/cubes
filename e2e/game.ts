@@ -57,6 +57,32 @@ export class CubesGame {
     await this.page.mouse.up({ button: "right" });
   }
 
+  /** Ctrl-drags from `point` by (dx, dy) pixels, letting go of Ctrl halfway, before the button. */
+  async ctrlDragReleasingCtrlHalfway(point: Vec3, dx: number, dy: number): Promise<void> {
+    await this.page.keyboard.down("Control");
+    await this.hover(point);
+    await this.page.mouse.down();
+    await this.page.mouse.move(this.mouse.x + dx / 2, this.mouse.y + dy / 2, { steps: 4 });
+    await this.page.keyboard.up("Control");
+    await this.page.mouse.move(this.mouse.x + dx, this.mouse.y + dy, { steps: 4 });
+    await this.page.mouse.up();
+  }
+
+  /** At `point`, presses right then left, then lets go of right then left. */
+  async pressBothButtons(point: Vec3): Promise<void> {
+    await this.hover(point);
+    await this.page.mouse.down({ button: "right" });
+    await this.page.mouse.down({ button: "left" });
+    await this.page.mouse.up({ button: "right" });
+    await this.page.mouse.up({ button: "left" });
+  }
+
+  /** Moves the mouse by (dx, dy) pixels with no button held. */
+  async moveMouseBy(dx: number, dy: number): Promise<void> {
+    this.mouse = { x: this.mouse.x + dx, y: this.mouse.y + dy };
+    await this.page.mouse.move(this.mouse.x, this.mouse.y, { steps: 8 });
+  }
+
   /** Scrolls the mouse wheel over `point`: negative zooms in. */
   async wheelAt(point: Vec3, deltaY: number): Promise<void> {
     await this.hover(point);
@@ -67,6 +93,15 @@ export class CubesGame {
     await this.page.keyboard.down(key);
     await this.page.waitForTimeout(ms);
     await this.page.keyboard.up(key);
+  }
+
+  /** Holds `key`, presses `modifier`, lets go of `key`, then lets go of `modifier`. */
+  async releaseKeyWhileHolding(key: string, modifier: string): Promise<void> {
+    await this.page.keyboard.down(key);
+    await this.page.waitForTimeout(100);
+    await this.page.keyboard.down(modifier);
+    await this.page.keyboard.up(key);
+    await this.page.keyboard.up(modifier);
   }
 
   /** Presses a key and waits for any camera animation it starts to finish. */

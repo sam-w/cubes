@@ -7,6 +7,8 @@ import type { CubesGame } from "./game";
 /** How long a game-state matcher keeps retrying before it fails. */
 const TIMEOUT_MS = 2000;
 const CURSOR_TOLERANCE_PX = 1.5;
+/** How long the camera must not move for `toHoldStill` to pass. */
+const STILL_WINDOW_MS = 300;
 
 const formatCell = (cell: readonly number[]) => `[${cell.join(", ")}]`;
 const sortCells = (cells: Cell[]) =>
@@ -94,6 +96,23 @@ export const expect = base.extend({
       (v) => v.x !== before.x || v.z !== before.z,
       (v) => `it is looking at (${v.x}, ${v.z})`,
       `to have panned from (${before.x}, ${before.z})`,
+    );
+  },
+
+  /** The camera stays put: it doesn't move over a short window. */
+  async toHoldStill(game: CubesGame) {
+    const movement = async () => {
+      const from = await game.view();
+      await new Promise((resolve) => setTimeout(resolve, STILL_WINDOW_MS));
+      return { from, to: await game.view() };
+    };
+    return poll(
+      this.isNot,
+      movement,
+      ({ from, to }) => from.x === to.x && from.z === to.z,
+      ({ from, to }) =>
+        `it moved from (${from.x}, ${from.z}) to (${to.x}, ${to.z}) in ${STILL_WINDOW_MS}ms`,
+      "to hold still",
     );
   },
 
