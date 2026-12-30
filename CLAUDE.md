@@ -28,12 +28,12 @@ Stack: Three.js, Vite, TypeScript (strict), pnpm.
 
 - Tests read as specs: each test body should be 1–3 lines.
 - Put repeated setup and assertion plumbing into well-named helpers in `src/test/helpers.ts`
-  (e.g. `topFaceOf(cell)`, `leftClick(hit)`, `placeAt(cell)`), not inline in tests.
+  (e.g. `topFaceOf(cell)`, `leftClick(hit)`, `aimAt(topCentreOf(cell))`), not inline in tests.
 - **Prefer a well-named custom matcher over a generic assertion.** Write
   `expect(click).toPlaceAt([2, 1, 3])`, not `expect(click).toEqual({ kind: "place", cell: [2, 1, 3] })`;
   `toDoNothing()`, not `toBeNull()`. When a test asserts a domain concept, add a matcher for it in
-  `src/test/matchers.ts`: register it with `expect.extend`, add it to the `CubeMatchers` interface,
-  and give it a failure message that reads like the test ("expected click to place at …, but it
+  the right `src/test/matchers/<area>.ts`: register it with `expect.extend`, add it to that file's
+  matcher interface, and give it a failure message that reads like the test ("expected click to place at …, but it
   would do nothing").
 - Test files sit next to the code they test: `foo.ts` → `foo.test.ts`.
 - Helpers and matchers live in `src/test/helpers/` and `src/test/matchers/`, one file per area.
