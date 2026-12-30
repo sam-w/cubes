@@ -41,12 +41,38 @@ describe("the first click on a face next to waiting track", () => {
     expect(session.cycleTrack(top).world).toHaveTrack(top, "left-right");
   });
 
-  it("lays a crossroads when track waits at three edges", () => {
+  it("lays a T junction when track waits at three edges", () => {
     const session = editSession(origin, [1, 0, 0], [-1, 0, 0], [0, 0, 1])
       .withTrack(topOf([1, 0, 0]), "left-right")
       .withTrack(topOf([-1, 0, 0]), "left-right")
       .withTrack(topOf([0, 0, 1]), "bottom-top");
+    expect(session.cycleTrack(top).world).toHaveTrack(top, "left-right+bottom");
+  });
+
+  it("lays a crossroads when track waits at all four edges", () => {
+    const session = editSession(origin, [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1])
+      .withTrack(topOf([1, 0, 0]), "left-right")
+      .withTrack(topOf([-1, 0, 0]), "left-right")
+      .withTrack(topOf([0, 0, 1]), "bottom-top")
+      .withTrack(topOf([0, 0, -1]), "bottom-top");
     expect(session.cycleTrack(top).world).toHaveTrack(top, "cross");
+  });
+
+  it("meets the stem of a T junction", () => {
+    const session = editSession(origin, [1, 0, 0]).withTrack(topOf([1, 0, 0]), "bottom-top+left");
+    expect(session.cycleTrack(top).world).toHaveTrack(top, "left-right");
+  });
+
+  it("meets a double turn", () => {
+    const double = "bottom-left+top-right" as const;
+    const session = editSession(origin, [1, 0, 0]).withTrack(topOf([1, 0, 0]), double);
+    expect(session.cycleTrack(top).world).toHaveTrack(top, "left-right");
+  });
+
+  it("ignores the side of a T junction its stem doesn't reach", () => {
+    const tee = "bottom-top+right" as const;
+    const session = editSession(origin, [1, 0, 0]).withTrack(topOf([1, 0, 0]), tee);
+    expect(session.cycleTrack(top).world).toHaveTrack(top, "bottom-top");
   });
 
   it("ignores track that runs past the shared edge", () => {
@@ -66,11 +92,11 @@ describe("the first click on a face next to waiting track", () => {
 describe("later clicks next to waiting track", () => {
   it("carry on through the normal cycle", () => {
     const session = editSession(origin, [1, 0, 0]).withTrack(topOf([1, 0, 0]), "left-right");
-    expect(session.cycleTrack(top, 2).world).toHaveTrack(top, "cross");
+    expect(session.cycleTrack(top, 2).world).toHaveTrack(top, "bottom-left");
   });
 
   it("start again from the joining piece after the face is cleared", () => {
     const session = editSession(origin, [1, 0, 0]).withTrack(topOf([1, 0, 0]), "left-right");
-    expect(session.cycleTrack(top, 8).world).toHaveTrack(top, "left-right");
+    expect(session.cycleTrack(top, 14).world).toHaveTrack(top, "left-right");
   });
 });

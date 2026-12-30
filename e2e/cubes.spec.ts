@@ -33,10 +33,10 @@ test.describe("building", () => {
 test.describe("laying track", () => {
   const top = { cell: cube, side: "+y" } as const;
 
-  test("cycles to a crossroads after three clicks with the track tool", async ({ openGame }) => {
+  test("cycles to a crossroads after seven clicks with the track tool", async ({ openGame }) => {
     const game = await openGame({ cubes: [cube] });
     await game.press("t");
-    for (let i = 0; i < 3; i++) await game.click(topCentreOf(cube));
+    for (let i = 0; i < 7; i++) await game.click(topCentreOf(cube));
     await expect(game).toHaveTrack(top, "cross");
   });
 

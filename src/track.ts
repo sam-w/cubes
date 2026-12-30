@@ -24,26 +24,45 @@ export type FaceKey = `${number},${number},${number}${Side}`;
 /** An edge of a face, in the face's own frame. */
 export type Edge = "top" | "right" | "bottom" | "left";
 
-/** A track piece, named by the edges it joins. */
+/**
+ * A track piece, named by its routes joined with "+". A route "a-b" runs from edge a to edge
+ * b (straight across, or a curve round the corner); a route "a" is a stub from edge a to the
+ * centre, the stem of a T junction. "cross" is two straights crossing.
+ */
 export type Piece =
   | "bottom-top"
   | "left-right"
-  | "cross"
   | "bottom-left"
   | "left-top"
   | "top-right"
-  | "right-bottom";
+  | "right-bottom"
+  | "cross"
+  | "left-right+bottom"
+  | "bottom-top+left"
+  | "left-right+top"
+  | "bottom-top+right"
+  | "bottom-left+top-right"
+  | "left-top+right-bottom";
 
 /** The order clicking steps through. After the last piece the face is empty again. */
 export const PIECE_CYCLE: readonly Piece[] = [
   "bottom-top",
   "left-right",
-  "cross",
   "bottom-left",
   "left-top",
   "top-right",
   "right-bottom",
+  "cross",
+  "left-right+bottom",
+  "bottom-top+left",
+  "left-right+top",
+  "bottom-top+right",
+  "bottom-left+top-right",
+  "left-top+right-bottom",
 ];
+
+/** One run of rail: between two edges, or from an edge to the centre. */
+export type Route = readonly [from: Edge, to?: Edge];
 
 /** The piece after `piece` in the click cycle; `undefined` means no track. */
 export function nextPiece(piece: Piece | undefined): Piece | undefined {
@@ -55,9 +74,20 @@ export const isPiece = (value: unknown): value is Piece => PIECE_CYCLE.includes(
 
 export const isSide = (value: unknown): value is Side => SIDES.includes(value as Side);
 
-/** The edges a piece's rails run to from the face centre. */
-export const armsOf = (piece: Piece): Edge[] =>
-  piece === "cross" ? ["top", "right", "bottom", "left"] : (piece.split("-") as Edge[]);
+/** The runs of rail a piece is made of. */
+export function routesOf(piece: Piece): Route[] {
+  if (piece === "cross")
+    return [
+      ["bottom", "top"],
+      ["left", "right"],
+    ];
+  return piece.split("+").map((route) => route.split("-") as unknown as Route);
+}
+
+/** The edges a piece's rails reach. */
+export const armsOf = (piece: Piece): Edge[] => [
+  ...new Set(routesOf(piece).flatMap((route) => route.filter((edge) => edge !== undefined))),
+];
 
 const NORMALS: Record<Side, Vec3> = {
   "+x": [1, 0, 0],

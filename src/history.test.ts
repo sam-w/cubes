@@ -71,7 +71,7 @@ describe("undoing track", () => {
   });
 
   it("puts back all track after delete all", () => {
-    expect(editSession([0, 0, 0]).cycleTrack(top, 3).clear().undo().world).toHaveTrack(
+    expect(editSession([0, 0, 0]).cycleTrack(top, 7).clear().undo().world).toHaveTrack(
       top,
       "cross",
     );
@@ -103,7 +103,7 @@ describe("deleting all track", () => {
   it("is undone in one step", () => {
     const { world } = editSession([0, 0, 0], [2, 0, 0])
       .cycleTrack(top)
-      .cycleTrack(topOf([2, 0, 0]), 3)
+      .cycleTrack(topOf([2, 0, 0]), 7)
       .clearTrack()
       .undo();
     expect(world).toHaveTrack(topOf([2, 0, 0]), "cross");

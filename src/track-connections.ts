@@ -68,9 +68,9 @@ export const waitingEdges = (world: TrackWorld, face: Face): Edge[] =>
   EDGES.filter((edge) => isWaiting(world, { face, edge }));
 
 /**
- * The piece that meets every one of `edges`: the piece joining exactly those edges if there
- * is one (a turn, a straight, the crossroads), else the first in the cycle that reaches them
- * all (a straight through a single edge, the crossroads for three).
+ * The piece that meets every one of `edges`: the first in the cycle joining exactly those
+ * edges (a turn, a straight, a T junction, the crossroads), or for a single edge the first
+ * that reaches it (a straight through it).
  */
 export function pieceJoining(edges: readonly Edge[]): Piece {
   const reaches = (piece: Piece) => edges.every((edge) => armsOf(piece).includes(edge));
