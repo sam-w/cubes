@@ -15,6 +15,7 @@ export interface GameStatus {
   canUndo: boolean;
   canRedo: boolean;
   hasCubes: boolean;
+  hasTrack: boolean;
   /** True while clicks lay track instead of building cubes. */
   trackMode: boolean;
 }
@@ -98,7 +99,7 @@ export class Game implements ControlTarget {
     const actions: Record<Command, () => void> = {
       undo: () => this.#editor.undo(),
       redo: () => this.#editor.redo(),
-      clear: () => this.#editor.clear(),
+      clear: () => (this.#mode === "track" ? this.#editor.clearTrack() : this.#editor.clear()),
       rotateLeft: () => this.#camera.rotate(1),
       rotateRight: () => this.#camera.rotate(-1),
       toggleTrack: () => this.#toggleTrack(),
@@ -136,6 +137,7 @@ export class Game implements ControlTarget {
       canUndo: this.#editor.canUndo,
       canRedo: this.#editor.canRedo,
       hasCubes: this.#world.size > 0,
+      hasTrack: this.#world.trackCount > 0,
       trackMode: this.#mode === "track",
     };
   }

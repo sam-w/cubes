@@ -41,6 +41,10 @@ export function editSession(...cells: Cell[]) {
       editor.liftTrack(face);
       return session;
     },
+    clearTrack() {
+      editor.clearTrack();
+      return session;
+    },
     clear() {
       editor.clear();
       return session;

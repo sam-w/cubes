@@ -53,6 +53,14 @@ test.describe("laying track", () => {
     await expect(game).toHaveCubes(cube);
   });
 
+  test("deletes all track but keeps the cubes in track mode", async ({ openGame }) => {
+    const game = await openGame({ cubes: [cube], tracks: [[top, "cross"]] });
+    await game.press("t");
+    await game.button("Delete all track").click();
+    await expect(game).toHaveTrack(top, null);
+    await expect(game).toHaveCubes(cube);
+  });
+
   test("switches to the track tool from the toolbar", async ({ openGame }) => {
     const game = await openGame();
     await game.button("Lay track").click();

@@ -120,6 +120,11 @@ export class World {
     return this.#cubes.size;
   }
 
+  /** How many faces have track on them. */
+  get trackCount(): number {
+    return this.#tracks.size;
+  }
+
   *cells(): IterableIterator<Cell> {
     for (const key of this.#cubes) yield parseCellKey(key);
   }

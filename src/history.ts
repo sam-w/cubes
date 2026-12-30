@@ -60,6 +60,12 @@ export class Editor {
     this.#record(this.world.apply({ tracks: [{ face, piece: null }] }));
   }
 
+  /** Takes all track off every face, leaving the cubes, as a single undoable edit. */
+  clearTrack(): void {
+    const tracks = [...this.world.tracks()].map(([face]) => ({ face, piece: null }));
+    this.#record(this.world.apply({ tracks }));
+  }
+
   /** Removes every cube, and the track on them, as a single undoable edit. */
   clear(): void {
     this.#record(this.world.apply({ remove: [...this.world.cells()] }));

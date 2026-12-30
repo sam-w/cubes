@@ -88,11 +88,22 @@ export class Panel {
     parent.append(root);
   }
 
-  update({ canUndo, canRedo, hasCubes, trackMode }: GameStatus): void {
+  update({ canUndo, canRedo, hasCubes, hasTrack, trackMode }: GameStatus): void {
     this.#buttons.get("toggleTrack")?.setAttribute("aria-pressed", String(trackMode));
     this.#setEnabled("undo", canUndo);
     this.#setEnabled("redo", canRedo);
-    this.#setEnabled("clear", hasCubes);
+    this.#setEnabled("clear", trackMode ? hasTrack : hasCubes);
+    this.#showClearFor(trackMode);
+  }
+
+  /** In track mode the bin deletes only track: it turns yellow and says so. */
+  #showClearFor(trackMode: boolean): void {
+    const button = this.#buttons.get("clear");
+    if (!button) return;
+    const label = trackMode ? "Delete all track" : "Delete all";
+    button.classList.toggle("track-mode", trackMode);
+    button.setAttribute("aria-label", label);
+    button.dataset.tooltip = label;
   }
 
   #setEnabled(command: Command, enabled: boolean): void {

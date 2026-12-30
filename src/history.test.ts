@@ -88,3 +88,28 @@ describe("undoing track", () => {
     expect(editSession([0, 0, 0]).liftTrack(top).editor).not.toBeUndoable();
   });
 });
+
+describe("deleting all track", () => {
+  const top = topOf([0, 0, 0]);
+
+  it("takes the track off every face", () => {
+    expect(editSession([0, 0, 0]).cycleTrack(top).clearTrack().world).toHaveNoTrack(top);
+  });
+
+  it("leaves the cubes", () => {
+    expect(editSession([0, 0, 0]).cycleTrack(top).clearTrack().world).toHaveCubes([0, 0, 0]);
+  });
+
+  it("is undone in one step", () => {
+    const { world } = editSession([0, 0, 0], [2, 0, 0])
+      .cycleTrack(top)
+      .cycleTrack(topOf([2, 0, 0]), 3)
+      .clearTrack()
+      .undo();
+    expect(world).toHaveTrack(topOf([2, 0, 0]), "cross");
+  });
+
+  it("is skipped when there's no track", () => {
+    expect(editSession([0, 0, 0]).clearTrack().editor).not.toBeUndoable();
+  });
+});
