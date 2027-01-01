@@ -147,8 +147,7 @@ test.describe("camera", () => {
   test("pans with WASD", async ({ openGame }) => {
     const game = await openGame();
     const before = await game.view();
-    await game.holdKey("KeyD", 250);
-    await expect(game).toHavePannedFrom(before);
+    await game.holdKeyDuring("KeyD", () => expect(game).toHavePannedFrom(before));
   });
 
   for (const modifier of ["Control", "Meta", "Alt"]) {
@@ -156,7 +155,9 @@ test.describe("camera", () => {
       openGame,
     }) => {
       const game = await openGame();
-      await game.releaseKeyWhileHolding("KeyD", modifier);
+      const before = await game.view();
+      const panned = () => expect(game).toHavePannedFrom(before);
+      await game.releaseKeyWhileHolding("KeyD", modifier, panned);
       await expect(game).toHoldStill();
     });
   }
@@ -177,7 +178,8 @@ test.describe("camera", () => {
   test("keeps the ghost still while panning", async ({ openGame }) => {
     const game = await openGame({ cubes: [cube] });
     await game.hover(topCentreOf(cube));
-    await game.holdKey("KeyD", 250);
+    const before = await game.view();
+    await game.holdKeyDuring("KeyD", () => expect(game).toHavePannedFrom(before));
     await expect(game).toShowGhostAt([0, 1, 0]);
   });
 });

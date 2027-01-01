@@ -95,18 +95,33 @@ export class CubesGame {
     await this.page.mouse.wheel(0, deltaY);
   }
 
-  async holdKey(key: string, ms: number): Promise<void> {
+  /**
+   * Holds `key` down until `whileHeld` settles, then lets go. Pass a retrying assertion, such
+   * as `toHavePannedFrom`, rather than waiting a fixed time: a busy page may draw no frames
+   * in a short wait.
+   */
+  async holdKeyDuring(key: string, whileHeld: () => Promise<unknown>): Promise<void> {
     await this.page.keyboard.down(key);
-    await this.page.waitForTimeout(ms);
-    await this.page.keyboard.up(key);
+    try {
+      await whileHeld();
+    } finally {
+      await this.page.keyboard.up(key);
+    }
   }
 
-  /** Holds `key`, presses `modifier`, lets go of `key`, then lets go of `modifier`. */
-  async releaseKeyWhileHolding(key: string, modifier: string): Promise<void> {
-    await this.page.keyboard.down(key);
-    await this.page.waitForTimeout(100);
-    await this.page.keyboard.down(modifier);
-    await this.page.keyboard.up(key);
+  /**
+   * Holds `key` until `whileHeld` settles, then presses `modifier`, lets go of `key`, and lets
+   * go of `modifier`.
+   */
+  async releaseKeyWhileHolding(
+    key: string,
+    modifier: string,
+    whileHeld: () => Promise<unknown>,
+  ): Promise<void> {
+    await this.holdKeyDuring(key, async () => {
+      await whileHeld();
+      await this.page.keyboard.down(modifier);
+    });
     await this.page.keyboard.up(modifier);
   }
 
