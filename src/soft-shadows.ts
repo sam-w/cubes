@@ -4,9 +4,9 @@ import { ShaderChunk } from "three";
  * Soft shadows that don't leak light into contact corners, or darken lit faces.
  *
  * Three's PCF filter blurs a shadow by comparing one depth, the pixel's, against several
- * shadow-map samples around it. Beside a contact (a cube resting on another cube or on the
- * ground) some of those samples land on the occluder where it is tilted against, or flush with,
- * the receiving surface, and read as lit: a bright line along every corner on the shadow side.
+ * shadow-map samples around it. Beside a contact (a cube resting on, or against, another cube)
+ * some of those samples land on the occluder where it is tilted against, or flush with, the
+ * receiving surface, and read as lit: a bright line along every corner on the shadow side.
  * Two changes fix it, and need each other:
  *
  * - Receivers use a receiver-plane depth bias: each sample is compared against the depth the
