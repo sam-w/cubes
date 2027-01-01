@@ -10,7 +10,7 @@ export function createStage(canvas: HTMLCanvasElement) {
 
   const scene = new Scene();
   scene.background = new Color("#1d2027");
-  scene.add(new AmbientLight("#ffffff", 0.9));
+  scene.add(new AmbientLight("#ffffff", 0.35));
   const sun = new Sun(scene);
   return { renderer, scene, sun };
 }

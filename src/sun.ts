@@ -31,7 +31,7 @@ const shadowRadius = (camera: IsoCamera): number => {
 
 /** The scene's sun: a shadow-casting light whose shadow area follows the camera. */
 export class Sun {
-  readonly light = new DirectionalLight("#ffffff", 2.2);
+  readonly light = new DirectionalLight("#ffffff", 3.0);
 
   constructor(scene: Scene) {
     const { shadow } = this.light;
