@@ -36,6 +36,24 @@ describe("World", () => {
   });
 });
 
+describe("the centre of the world's volume", () => {
+  it("is the middle of a lone cube", () => {
+    expect(worldWith([2, 0, -1])).toHaveCentreOfVolumeAt([2.5, 0.5, -0.5]);
+  });
+
+  it("weighs every cube the same", () => {
+    expect(worldWith([0, 0, 0], [1, 0, 0], [5, 0, 0])).toHaveCentreOfVolumeAt([2.5, 0.5, 0.5]);
+  });
+
+  it("rises with a stack", () => {
+    expect(worldWith([0, 0, 0], [0, 1, 0], [0, 2, 0])).toHaveCentreOfVolumeAt([0.5, 1.5, 0.5]);
+  });
+
+  it("doesn't exist in an empty world", () => {
+    expect(new World()).toHaveCentreOfVolumeAt(null);
+  });
+});
+
 describe("World.apply", () => {
   it("adds and removes in one change", () => {
     expect(changesDuring(worldWith([0, 0, 0]), applyMixed)).toBe(1);

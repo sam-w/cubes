@@ -22,6 +22,13 @@ describe("loading the camera view", () => {
     expect(storageWithView('{"x":1,"z":2,"zoom":1,"turns":1}')).toRestoreView(view(1, 2, 1, 1));
   });
 
+  it("restores how far a flip lifted the view off the ground", () => {
+    expect(storageWithView('{"x":1,"y":2,"z":3,"zoom":1}')).toRestoreView({
+      ...view(1, 3, 1),
+      y: 2,
+    });
+  });
+
   it("restores no view when flipped isn't true or false", () => {
     expect(storageWithView('{"x":0,"z":0,"zoom":1,"flipped":1}')).toRestoreNoView();
   });

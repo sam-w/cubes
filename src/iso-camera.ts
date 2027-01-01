@@ -35,8 +35,18 @@ const distanceFor = (zoom: number): number =>
  */
 export class IsoCamera {
   readonly camera = new PerspectiveCamera(FOV, 1, 0.5, 5000);
-  /** Point on the ground the camera looks at. */
+  /**
+   * Point the camera looks at: on the ground until a flip about a raised pivot lifts or sinks
+   * it. Derived from `#pivot` and `#offset`; move it only through `#setTarget`.
+   */
   readonly target = new Vector3();
+  /** The point rotations turn the world about. */
+  readonly #pivot = new Vector3();
+  /**
+   * The target relative to the pivot, in the unrotated view. Rotating the view swings the
+   * target round the pivot, so animations orbit it.
+   */
+  readonly #offset = new Vector3();
   #zoom = 1;
   /** Counter-clockwise quarter turns of the world, 0–3. */
   #turns = 0;
@@ -74,9 +84,11 @@ export class IsoCamera {
 
   /**
    * Starts flipping the world upside down, or back, with a half turn about the screen's
-   * horizontal axis. `direction` 1 rolls the top away from the viewer, -1 towards them.
+   * horizontal axis through `pivot` (default: the screen centre). `direction` 1 rolls the top
+   * away from the viewer, -1 towards them.
    */
-  flip(direction: 1 | -1): void {
+  flip(direction: 1 | -1, pivot?: Vec3): void {
+    this.#pivotAbout(pivot);
     this.#flipped = !this.#flipped;
     this.#flip.to(this.#flip.target + direction * HALF_TURN, this.#now, ROTATION_MS);
     this.update();
@@ -84,10 +96,11 @@ export class IsoCamera {
 
   /**
    * Starts rotating the world by quarter turns (positive = counter-clockwise) about the
-   * screen centre. Turning the world counter-clockwise orbits the camera clockwise,
-   * hence the minus.
+   * vertical through `pivot` (default: the screen centre). Turning the world
+   * counter-clockwise orbits the camera clockwise, hence the minus.
    */
-  rotate(quarterTurns: number): void {
+  rotate(quarterTurns: number, pivot?: Vec3): void {
+    this.#pivotAbout(pivot);
     // Upside down, the world's up points down the screen, so it turns the other way about it.
     const turns = this.#flipped ? -quarterTurns : quarterTurns;
     this.#turns = normalizeTurns(this.#turns + turns);
@@ -107,6 +120,17 @@ export class IsoCamera {
     if (wasAnimating) this.update();
   }
 
+  /** Makes `pivot` the point rotations turn about, without moving the view. */
+  #pivotAbout(pivot: Vec3 = [this.target.x, this.target.y, this.target.z]): void {
+    this.#pivot.set(...pivot);
+    this.#setTarget(this.target.clone());
+  }
+
+  /** Moves the target to `point`, keeping the pivot where it is. */
+  #setTarget(point: Vector3): void {
+    this.#offset.copy(this.#toBaseView(point.sub(this.#pivot)));
+  }
+
   #isAnimating(): boolean {
     return this.#yaw.isActive(this.#now) || this.#flip.isActive(this.#now);
   }
@@ -118,6 +142,13 @@ export class IsoCamera {
    */
   #fromBaseView(v: Vector3): Vector3 {
     return v.applyAxisAngle(BASE_RIGHT, this.#flip.sample(this.#now)).applyAxisAngle(UP, this.yaw);
+  }
+
+  /** Undoes `#fromBaseView`. */
+  #toBaseView(v: Vector3): Vector3 {
+    return v
+      .applyAxisAngle(UP, -this.yaw)
+      .applyAxisAngle(BASE_RIGHT, -this.#flip.sample(this.#now));
   }
 
   /** Direction from the target to the camera. */
@@ -133,6 +164,7 @@ export class IsoCamera {
 
   /** Recomputes the camera from the view, and tells listeners it changed. */
   update(): void {
+    this.target.copy(this.#fromBaseView(this.#offset.clone())).add(this.#pivot);
     const direction = this.#direction();
     this.camera.up.copy(this.#fromBaseView(UP.clone()));
     this.camera.position.copy(direction).multiplyScalar(distanceFor(this.#zoom)).add(this.target);
@@ -145,6 +177,7 @@ export class IsoCamera {
   get view(): SavedView {
     return {
       x: this.target.x,
+      y: this.target.y,
       z: this.target.z,
       zoom: this.#zoom,
       turns: this.#turns,
@@ -152,13 +185,13 @@ export class IsoCamera {
     };
   }
 
-  setView({ x, z, zoom, turns, flipped }: SavedView): void {
-    this.target.set(x, 0, z);
+  setView({ x, y, z, zoom, turns, flipped }: SavedView): void {
     this.#zoom = clampZoom(zoom);
     this.#turns = normalizeTurns(turns);
     this.#yaw.jump(-this.#turns * QUARTER_TURN);
     this.#flipped = flipped;
     this.#flip.jump(flipped ? HALF_TURN : 0);
+    this.#setTarget(new Vector3(x, y, z));
     this.update();
   }
 
@@ -166,7 +199,7 @@ export class IsoCamera {
   centreOn([x, y, z]: Vec3): void {
     const direction = this.#direction();
     const back = y / direction.y;
-    this.target.set(x - direction.x * back, 0, z - direction.z * back);
+    this.#setTarget(new Vector3(x - direction.x * back, 0, z - direction.z * back));
     this.update();
   }
 
@@ -210,7 +243,7 @@ export class IsoCamera {
     const a = this.groundPointAt(from);
     const b = this.groundPointAt(to);
     if (!a || !b) return;
-    this.target.add(a.sub(b));
+    this.#setTarget(this.target.clone().add(a.sub(b)));
     this.update();
   }
 
@@ -228,7 +261,7 @@ export class IsoCamera {
     this.update();
     const after = this.groundPointAt(ndc);
     if (!before || !after) return;
-    this.target.add(before.sub(after));
+    this.#setTarget(this.target.clone().add(before.sub(after)));
     this.update();
   }
 }

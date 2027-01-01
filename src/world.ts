@@ -1,5 +1,6 @@
 import { type Cell, type CellKey, cellKey, parseCellKey } from "./cell";
 import type { Links } from "./links";
+import type { Vec3 } from "./picking";
 import {
   type Face,
   type FaceKey,
@@ -123,6 +124,15 @@ export class World {
   /** How many faces have links on them. */
   get linkedFaceCount(): number {
     return this.#links.size;
+  }
+
+  /** The middle of all the cubes, weighing each the same; null when there are none. */
+  get centreOfVolume(): Vec3 | null {
+    if (this.size === 0) return null;
+    const sum = [0, 0, 0];
+    for (const cell of this.cells()) for (const i of [0, 1, 2]) sum[i]! += cell[i]! + 0.5;
+    const [x, y, z] = sum.map((total) => total / this.size) as [number, number, number];
+    return [x, y, z];
   }
 
   *cells(): IterableIterator<Cell> {

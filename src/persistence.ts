@@ -96,6 +96,8 @@ export function persistentWorld(store: KeyValueStore): World {
 /** Where the camera is looking, how far it's zoomed, and how the world is rotated. */
 export interface SavedView {
   x: number;
+  /** Zero unless a flip about a raised pivot lifted or sank the view's target off the ground. */
+  y: number;
   z: number;
   zoom: number;
   /** Counter-clockwise quarter turns of the world, 0–3. */
@@ -113,11 +115,12 @@ const VIEW_KEY = "cubes:view";
 export function parseSavedView(raw: string | null): SavedView | null {
   if (!raw) return null;
   try {
-    const { x, z, zoom, turns = 0, flipped = false } = JSON.parse(raw) as Partial<SavedView>;
-    const valid = [x, z, zoom].every((n) => Number.isFinite(n)) && zoom! > 0;
+    const { x, y = 0, z, zoom, turns = 0, flipped = false } = JSON.parse(raw) as Partial<SavedView>;
+    const valid = [x, y, z, zoom].every((n) => Number.isFinite(n)) && zoom! > 0;
     if (!valid || !Number.isInteger(turns) || typeof flipped !== "boolean") return null;
     return {
       x: x!,
+      y,
       z: z!,
       zoom: zoom!,
       turns: normalizeTurns(turns),

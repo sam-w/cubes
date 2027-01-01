@@ -64,7 +64,7 @@ function outlinesOf(cells: Cell[]): Group {
 function cameraTurned(turns: number): IsoCamera {
   const camera = new IsoCamera();
   camera.resize(VIEW_SIZE, VIEW_SIZE);
-  camera.setView({ x: 0, z: 0, zoom: ZOOM, turns, flipped: false });
+  camera.setView({ x: 0, y: 0, z: 0, zoom: ZOOM, turns, flipped: false });
   camera.centreOn(CENTRE);
   return camera;
 }

@@ -141,6 +141,22 @@ export const expect = base.extend({
     );
   },
 
+  /** Once the camera settles, world `point` appears at `spot` on screen. */
+  async toShowPointAt(game: CubesGame, point: Vec3, spot: { x: number; y: number }) {
+    const read = async () => ({
+      settled: await game.page.evaluate(() => window.cubesTestHook!.isSettled()),
+      at: await game.screenPointOf(point),
+    });
+    return poll(
+      this.isNot,
+      read,
+      ({ settled, at }) =>
+        settled && Math.hypot(at.x - spot.x, at.y - spot.y) < CURSOR_TOLERANCE_PX,
+      ({ at }) => `it shows it at (${at.x}, ${at.y})`,
+      `to show ${formatCell(point)} at (${spot.x}, ${spot.y})`,
+    );
+  },
+
   /** The camera has panned away from where `before` was taken. */
   async toHavePannedFrom(game: CubesGame, before: SavedView) {
     return poll(

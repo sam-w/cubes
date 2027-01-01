@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import type { Cell } from "../../cell";
+import type { Vec3 } from "../../picking";
 import type { Editor } from "../../history";
 import type { World } from "../../world";
 import { formatCell, result } from "./shared";
@@ -7,6 +8,8 @@ import { formatCell, result } from "./shared";
 interface WorldMatchers<R = unknown> {
   /** The world holds exactly these cubes, in any order. */
   toHaveCubes(...cells: Cell[]): R;
+  /** The middle of the world's cubes is at `point`; `null` for a world with no cubes. */
+  toHaveCentreOfVolumeAt(point: Vec3 | null): R;
   /** The editor has an edit to undo. */
   toBeUndoable(): R;
   /** The editor has an undone edit to redo. */
@@ -44,6 +47,17 @@ expect.extend({
       actual,
       expected,
       describe: describeCubes,
+      subject: "world",
+    });
+  },
+  toHaveCentreOfVolumeAt(received: World, point: Vec3 | null) {
+    const actual = received.centreOfVolume;
+    return result({
+      pass: this.equals(actual, point),
+      isNot: this.isNot,
+      actual,
+      expected: point,
+      describe: (p) => (p ? `be centred at ${formatCell(p)}` : "have no centre"),
       subject: "world",
     });
   },

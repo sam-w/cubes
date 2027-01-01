@@ -40,6 +40,7 @@ export const view = (
   flipped = false,
 ): SavedView => ({
   x,
+  y: 0,
   z,
   zoom,
   turns,

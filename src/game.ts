@@ -100,10 +100,10 @@ export class Game implements ControlTarget {
       undo: () => this.#editor.undo(),
       redo: () => this.#editor.redo(),
       clear: () => (this.#mode === "link" ? this.#editor.unlinkAll() : this.#editor.clear()),
-      rotateLeft: () => this.#camera.rotate(1),
-      rotateRight: () => this.#camera.rotate(-1),
-      flipUp: () => this.#camera.flip(1),
-      flipDown: () => this.#camera.flip(-1),
+      rotateLeft: () => this.#camera.rotate(1, this.#pivot()),
+      rotateRight: () => this.#camera.rotate(-1, this.#pivot()),
+      flipUp: () => this.#camera.flip(1, this.#pivot()),
+      flipDown: () => this.#camera.flip(-1, this.#pivot()),
       toggleLinkTool: () => this.#toggleLinkTool(),
     };
     actions[command]();
@@ -120,6 +120,11 @@ export class Game implements ControlTarget {
     this.#previewButton = button;
     this.#hoverTarget = resolveTarget(this.#hit(), button, this.#mode, this.#world);
     this.#highlight.show(this.#hoverTarget);
+  }
+
+  /** Rotations turn the world about the middle of its cubes, or the screen centre if none. */
+  #pivot() {
+    return this.#world.centreOfVolume ?? undefined;
   }
 
   #toggleLinkTool(): void {

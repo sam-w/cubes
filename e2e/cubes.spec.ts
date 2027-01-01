@@ -3,6 +3,8 @@ import { test } from "./game";
 import { expect } from "./matchers";
 
 const cube = [0, 0, 0] as const;
+/** The middle of a two-cube stack at [4, 0, 4]. */
+const STACK_CENTRE = [4.5, 1, 4.5] as const;
 
 test.describe("building", () => {
   test("places a cube on the ground cell you click", async ({ openGame }) => {
@@ -166,6 +168,44 @@ test.describe("camera", () => {
     const game = await openGame();
     await game.press("ArrowLeft");
     await expect(game).toBeTurned(1);
+  });
+
+  test("turns the world about the middle of its cubes", async ({ openGame }) => {
+    const game = await openGame({
+      cubes: [
+        [4, 0, 4],
+        [4, 1, 4],
+      ],
+    });
+    const before = await game.screenPointOf(STACK_CENTRE);
+    await game.press("ArrowLeft");
+    await expect(game).toShowPointAt(STACK_CENTRE, before);
+  });
+
+  test("flips the world about the middle of its cubes", async ({ openGame }) => {
+    const game = await openGame({
+      cubes: [
+        [4, 0, 4],
+        [4, 1, 4],
+      ],
+    });
+    const before = await game.screenPointOf(STACK_CENTRE);
+    await game.press("ArrowUp");
+    await expect(game).toShowPointAt(STACK_CENTRE, before);
+  });
+
+  test("keeps a flipped view across a reload", async ({ openGame }) => {
+    const game = await openGame({
+      cubes: [
+        [4, 0, 4],
+        [4, 1, 4],
+      ],
+    });
+    const before = await game.screenPointOf(STACK_CENTRE);
+    await game.press("ArrowUp");
+    await expect(game).toShowPointAt(STACK_CENTRE, before);
+    await game.reload();
+    await expect(game).toShowPointAt(STACK_CENTRE, before);
   });
 
   test("flips the world upside down with the up arrow", async ({ openGame }) => {
