@@ -10,21 +10,20 @@ import {
   ShapeGeometry,
   Vector3,
 } from "three";
-import type { Cell } from "./cell";
-import { type Side, normalOf } from "./track";
-import { BEND_RUN } from "./track-geometry";
-import { SLOT_WIDTH, slotsOf } from "./track-slots";
-import type { TrackWorld } from "./track-connections";
-import { cellsTouchedBy } from "./track-meshes";
-import type { Edit } from "./world";
+import type { Cell } from "../../cell";
+import { type LinkWorld, cellsAffectedBy } from "../../paths";
+import { type Side, normalOf } from "../../surface";
+import type { Edit } from "../../world";
+import { BEND_RUN } from "./rails";
+import { SLOT_WIDTH, slotsOf } from "./slots";
 
 /** A shade of the cube colour, as if in the shadow of the cut. */
 const SLOT_COLOR = "#a8783a";
 const FLOOR_SEGMENTS = 8;
 
 /**
- * The insides of the slots track cuts into cube edges (see track-slots.ts): a curved floor
- * under the rail and a wall either side. The cube shader leaves the slot out of the faces.
+ * The insides of the slots rails cut into cube edges (see slots.ts): a curved floor under the
+ * rail and a wall either side. The cube shader leaves the slot out of the faces.
  *
  * Each slot is drawn in its own frame: x and y along the two faces' normals, measured from
  * the axis of the floor's curve, and z along the edge.
@@ -36,10 +35,10 @@ export class SlotMeshes {
   readonly #wall = wallGeometry();
   readonly #cells = new Map<string, Group>();
 
-  constructor(private readonly world: TrackWorld & { has(cell: Cell): boolean }) {}
+  constructor(private readonly world: LinkWorld) {}
 
   apply(edit: Edit): void {
-    for (const cell of cellsTouchedBy(edit)) this.#draw(cell);
+    for (const cell of cellsAffectedBy(edit)) this.#draw(cell);
   }
 
   #draw(cell: Cell): void {

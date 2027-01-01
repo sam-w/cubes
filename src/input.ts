@@ -22,7 +22,7 @@ const KEY_DIRECTIONS: Record<string, readonly [x: number, y: number]> = {
 };
 
 /** Actions triggered by a key press or a panel button. */
-export type Command = "undo" | "redo" | "clear" | "rotateLeft" | "rotateRight" | "toggleTrack";
+export type Command = "undo" | "redo" | "clear" | "rotateLeft" | "rotateRight" | "toggleLinkTool";
 
 export type KeyInput = Pick<
   KeyboardEvent,
@@ -38,7 +38,7 @@ const letterOf = ({ key, code }: KeyInput): string =>
 
 /**
  * Keyboard shortcuts: Cmd/Ctrl+Z undo, Cmd/Ctrl+Shift+Z or Ctrl+Y redo,
- * Left/Right arrows rotate the world, T toggles track laying.
+ * Left/Right arrows rotate the world, T toggles the link tool.
  */
 export function shortcutFor(input: KeyInput): Command | null {
   const { code, metaKey, ctrlKey, shiftKey, altKey } = input;
@@ -49,7 +49,7 @@ export function shortcutFor(input: KeyInput): Command | null {
   if (mod || altKey) return null;
   if (code === "ArrowLeft") return "rotateLeft";
   if (code === "ArrowRight") return "rotateRight";
-  if (letter === "t" && !shiftKey) return "toggleTrack";
+  if (letter === "t" && !shiftKey) return "toggleLinkTool";
   return null;
 }
 

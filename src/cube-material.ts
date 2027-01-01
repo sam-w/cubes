@@ -6,8 +6,7 @@ import {
   SRGBColorSpace,
 } from "three";
 import { receiveShadowsWithoutLeaks } from "./soft-shadows";
-import { BEND_RUN } from "./track-geometry";
-import { SLOT_WIDTH } from "./track-slots";
+import type { CubeStyle } from "./themes/theme";
 
 const TEXTURE_SIZE = 64;
 const BORDER_PX = 3;
@@ -16,9 +15,6 @@ const AO_DARKEST = 0.55;
 
 /** Name of the per-instance neighbour mask attribute; see `occlusionMask` in `occlusion.ts`. */
 export const OCCLUSION_ATTRIBUTE = "aOcclusion";
-
-/** Name of the per-instance slot mask attribute; see `slotMask` in `track-slots.ts`. */
-export const SLOT_ATTRIBUTE = "aSlots";
 
 /** White face with a darker border, so neighbouring cubes stay distinguishable. */
 function createFaceTexture(): DataTexture {
@@ -100,59 +96,16 @@ function addAmbientOcclusion(shader: { vertexShader: string; fragmentShader: str
     .replace("#include <map_fragment>", `#include <map_fragment>\n${fragmentMain}`);
 }
 
-/** Passes the slot mask and the unit-cube position on to the fragment shader. */
-const slotVertexHeader = /* glsl */ `
-  attribute uint ${SLOT_ATTRIBUTE};
-  flat varying uint vSlots;
-  varying vec3 vCubePosition;
-`;
-
 /**
- * GLSL twin of `slotBit` in `track-slots.ts`: leaves out each slot, the part of an edge's
- * corner outside the curve of the rail's bend, from the cube's faces.
+ * The cube material: bordered faces with ambient occlusion read from `OCCLUSION_ATTRIBUTE`,
+ * changed by the path theme's `style` if it has one.
  */
-const slotFragmentHeader = /* glsl */ `
-  flat varying uint vSlots;
-  varying vec3 vCubePosition;
-
-  bool inSlot(vec3 p) {
-    for (int axis = 0; axis < 3; axis++) {
-      if (abs(p[axis]) >= ${(SLOT_WIDTH / 2).toFixed(4)}) continue;
-      int i = (axis + 1) % 3;
-      int j = (axis + 2) % 3;
-      uint bit = uint(axis * 4 + (p[i] > 0.0 ? 1 : 0) + (p[j] > 0.0 ? 2 : 0));
-      if (((vSlots >> bit) & 1u) == 0u) continue;
-      vec2 fromCurve = abs(vec2(p[i], p[j])) - ${(0.5 - BEND_RUN).toFixed(4)};
-      if (min(fromCurve.x, fromCurve.y) > 0.0 && length(fromCurve) > ${BEND_RUN.toFixed(4)} - 0.001) {
-        return true;
-      }
-    }
-    return false;
-  }
-`;
-
-function cutSlots(shader: { vertexShader: string; fragmentShader: string }): void {
-  shader.vertexShader = shader.vertexShader
-    .replace("#include <common>", `#include <common>\n${slotVertexHeader}`)
-    .replace(
-      "#include <begin_vertex>",
-      `#include <begin_vertex>\nvSlots = ${SLOT_ATTRIBUTE};\nvCubePosition = position;`,
-    );
-  shader.fragmentShader = shader.fragmentShader
-    .replace("#include <common>", `#include <common>\n${slotFragmentHeader}`)
-    .replace(
-      "#include <clipping_planes_fragment>",
-      "#include <clipping_planes_fragment>\nif (inSlot(vCubePosition)) discard;",
-    );
-}
-
-/** The cube material: bordered faces with ambient occlusion read from `OCCLUSION_ATTRIBUTE`. */
-export function createCubeMaterial(): MeshLambertMaterial {
+export function createCubeMaterial(style?: CubeStyle): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ color: "#e8b86b", map: createFaceTexture() });
   material.onBeforeCompile = (shader) => {
     receiveShadowsWithoutLeaks(shader);
     addAmbientOcclusion(shader);
-    cutSlots(shader);
+    style?.patchShader(shader);
   };
   return material;
 }

@@ -1,22 +1,15 @@
-import type { Vec3 } from "./picking";
-import {
-  type Edge,
-  type Face,
-  type Piece,
-  type Route,
-  edgeDirection,
-  normalOf,
-  routesOf,
-} from "./track";
-import type { Bend } from "./track-connections";
+import { type Link, type Links, splitLinks } from "../../links";
+import type { Joins } from "../../paths";
+import type { Vec3 } from "../../picking";
+import { type Edge, type Face, edgeDirection, normalOf } from "../../surface";
 
 /**
- * Where a face's rails run, as straight bars. Pure: no Three.js, no DOM.
+ * Where the rails along a face's links run, as straight bars. Pure: no Three.js, no DOM.
  *
  * A turn on a face is a quarter circle of radius `TURN_RADIUS` round the face's centre, which
- * leaves a straight run of `BEND_RUN` before each edge. Where track carries on onto a face
- * lying a different way, both faces give up that straight run to a quarter circle of radius
- * `BEND_RUN` from one face to the other: dipping into the cube's edge round an outside corner,
+ * leaves a straight run of `BEND_RUN` before each edge. Where the path carries on across a
+ * fold in the surface, both faces give up that straight run to a quarter circle of radius
+ * `BEND_RUN` from one face to the other: dipping into the cube's edge round an outside fold,
  * lifting off the corner of an inside one. Each face draws its half, up to the halfway angle.
  */
 
@@ -24,7 +17,7 @@ export const RAIL_WIDTH = 0.1;
 export const RAIL_THICKNESS = 0.02;
 /** How far rails sit off the face, so they don't flicker into it. */
 export const LIFT = 0.01;
-/** The straight run before each edge, given up to a bend where track changes faces. */
+/** The straight run before each edge, given up to a bend where the surface folds. */
 export const BEND_RUN = 1 / 6;
 /** Radius of a turn on a face: what is left of the half cube after the straight run. */
 export const TURN_RADIUS = 0.5 - BEND_RUN;
@@ -44,9 +37,6 @@ export interface Bar {
   to: Vec3;
   normal: Vec3;
 }
-
-/** Which of a face's edges track carries on across, and how. */
-export type Bends = Partial<Record<Edge, Bend>>;
 
 const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const scale = (a: Vec3, s: number): Vec3 => [a[0] * s, a[1] * s, a[2] * s];
@@ -99,17 +89,17 @@ function middleOf({ cell: [x, y, z], side }: Face): Vec3 {
   return along([x + 0.5, y + 0.5, z + 0.5], [normalOf(side), 0.5]);
 }
 
-/** Every bar of `piece` on `face`, with its ends bent where `bends` say track changes faces. */
-export const railsOf = (face: Face, piece: Piece, bends: Bends = {}): Bar[] =>
-  routesOf(piece).flatMap((route) => routeBars(face, route, bends));
+/** Every bar of the rails along `links` on `face`, bent where `joins` cross a fold. */
+export const railsOf = (face: Face, links: Links, joins: Joins = {}): Bar[] =>
+  splitLinks(links).flatMap((link) => linkBars(face, link, joins));
 
-function routeBars(face: Face, [from, to]: Route, bends: Bends): Bar[] {
+function linkBars(face: Face, [from, to]: Link, joins: Joins): Bar[] {
   const normal = normalOf(face.side);
   const centre = along(middleOf(face), [normal, LIFT]);
   const a = edgeDirection(face.side, from);
   const b = to && edgeDirection(face.side, to);
   const ends = (start: number) =>
-    [from, to].flatMap((e) => (e ? railToEdge(face, e, bends, start) : []));
+    [from, to].flatMap((e) => (e ? railToEdge(face, e, joins, start) : []));
   if (!b || dot(a, b) !== 0) return ends(0);
   const turn = { corner: centre, toA: a, toB: b, radius: TURN_RADIUS, top: normal };
   return [
@@ -119,25 +109,25 @@ function routeBars(face: Face, [from, to]: Route, bends: Bends): Bar[] {
 }
 
 /** The rail from `start` out from the centre to `edge`: straight, then any bend. */
-function railToEdge(face: Face, edge: Edge, bends: Bends, start: number): Bar[] {
+function railToEdge(face: Face, edge: Edge, joins: Joins, start: number): Bar[] {
   const normal = normalOf(face.side);
   const out = edgeDirection(face.side, edge);
   const centre = along(middleOf(face), [normal, LIFT]);
-  const bend = bends[edge];
-  const bent = bend === "outside" || bend === "inside";
+  const fold = joins[edge];
+  const bent = fold === "outside" || fold === "inside";
   const stop = bent ? 0.5 - BEND_RUN : 0.5;
   const bars: Bar[] = [];
   if (stop > start)
     bars.push({ from: along(centre, [out, start]), to: along(centre, [out, stop]), normal });
-  if (bent) bars.push(...bendBars(face, edge, bend));
+  if (bent) bars.push(...bendBars(face, edge, fold));
   return bars;
 }
 
-/** This face's half of the bend onto the face across `edge`. */
-function bendBars(face: Face, edge: Edge, bend: "outside" | "inside"): Bar[] {
+/** This face's half of the bend over the fold onto the face across `edge`. */
+function bendBars(face: Face, edge: Edge, fold: "outside" | "inside"): Bar[] {
   const normal = normalOf(face.side);
   const out = edgeDirection(face.side, edge);
-  const sign = bend === "outside" ? 1 : -1;
+  const sign = fold === "outside" ? 1 : -1;
   const edgeMiddle = along(middleOf(face), [out, 0.5]);
   return filletBars({
     // Where this face's rail would meet the next face's, LIFT off each.

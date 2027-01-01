@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import type { Cell } from "../../cell";
 import type { Target } from "../../picking";
-import type { Face } from "../../track";
+import type { Face } from "../../surface";
 import { type MatcherContext, formatCell, formatFace, result } from "./shared";
 
 interface ClickMatchers<R = unknown> {
@@ -9,10 +9,10 @@ interface ClickMatchers<R = unknown> {
   toPlaceAt(cell: Cell): R;
   /** The click resolves to removing the cube at `cell`. */
   toRemoveAt(cell: Cell): R;
-  /** The click resolves to laying (the next piece of) track on `face`. */
-  toLayTrackOn(face: Face): R;
-  /** The click resolves to taking the track off `face`. */
-  toLiftTrackFrom(face: Face): R;
+  /** The click resolves to swapping the links on `face` for the next in the cycle. */
+  toCycleLinksOn(face: Face): R;
+  /** The click resolves to taking the links off `face`. */
+  toUnlink(face: Face): R;
   /** The click resolves to no action. */
   toDoNothing(): R;
 }
@@ -26,8 +26,8 @@ declare module "vitest" {
 
 function describeTarget(target: Target | null): string {
   if (!target) return "do nothing";
-  if (target.kind === "layTrack") return `lay track on ${formatFace(target.face)}`;
-  if (target.kind === "liftTrack") return `lift track from ${formatFace(target.face)}`;
+  if (target.kind === "cycleLinks") return `cycle the links on ${formatFace(target.face)}`;
+  if (target.kind === "unlink") return `unlink ${formatFace(target.face)}`;
   return `${target.kind} at ${formatCell(target.cell)}`;
 }
 
@@ -50,11 +50,11 @@ expect.extend({
   toRemoveAt(received: Target | null, cell: Cell) {
     return targetResult(this, received, { kind: "remove", cell });
   },
-  toLayTrackOn(received: Target | null, face: Face) {
-    return targetResult(this, received, { kind: "layTrack", face });
+  toCycleLinksOn(received: Target | null, face: Face) {
+    return targetResult(this, received, { kind: "cycleLinks", face });
   },
-  toLiftTrackFrom(received: Target | null, face: Face) {
-    return targetResult(this, received, { kind: "liftTrack", face });
+  toUnlink(received: Target | null, face: Face) {
+    return targetResult(this, received, { kind: "unlink", face });
   },
   toDoNothing(received: Target | null) {
     return targetResult(this, received, null);

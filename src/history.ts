@@ -1,6 +1,7 @@
 import type { Cell } from "./cell";
-import { type Face, nextPiece } from "./track";
-import { firstPieceFor } from "./track-connections";
+import { nextLinks } from "./links";
+import { firstLinksFor } from "./paths";
+import type { Face } from "./surface";
 import type { Edit, World } from "./world";
 
 type Listener = () => void;
@@ -8,18 +9,18 @@ type Listener = () => void;
 /** Oldest edits are dropped past this many, to bound memory. */
 const MAX_UNDO = 500;
 
-const undoChanges = ({ added, removed, tracks }: Edit) => ({
+const undoChanges = ({ added, removed, links }: Edit) => ({
   add: removed,
   remove: added,
-  tracks: tracks.map(({ face, from }) => ({ face, piece: from })),
+  links: links.map(({ face, from }) => ({ face, links: from })),
 });
-const redoChanges = ({ added, removed, tracks }: Edit) => ({
+const redoChanges = ({ added, removed, links }: Edit) => ({
   add: added,
   remove: removed,
-  tracks: tracks.map(({ face, to }) => ({ face, piece: to })),
+  links: links.map(({ face, to }) => ({ face, links: to })),
 });
-const isNoOp = ({ added, removed, tracks }: Edit) =>
-  added.length === 0 && removed.length === 0 && tracks.length === 0;
+const isNoOp = ({ added, removed, links }: Edit) =>
+  added.length === 0 && removed.length === 0 && links.length === 0;
 
 /** Makes every change to the world undoable. All player edits should go through here. */
 export class Editor {
@@ -46,27 +47,27 @@ export class Editor {
   }
 
   /**
-   * Swaps the track on a face for the next piece in the click cycle. On an empty face the
-   * first piece joins up any track that runs to its edges.
+   * Swaps the links on a face for the next in the click cycle. On an empty face the first
+   * links join up any loose ends around it.
    */
-  cycleTrack(face: Face): void {
-    const current = this.world.trackAt(face);
-    const piece = current ? nextPiece(current) : firstPieceFor(this.world, face);
-    this.#record(this.world.apply({ tracks: [{ face, piece }] }));
+  cycleLinks(face: Face): void {
+    const current = this.world.linksAt(face);
+    const links = current ? nextLinks(current) : firstLinksFor(this.world, face);
+    this.#record(this.world.apply({ links: [{ face, links }] }));
   }
 
-  /** Takes the track off a face. */
-  liftTrack(face: Face): void {
-    this.#record(this.world.apply({ tracks: [{ face, piece: null }] }));
+  /** Takes the links off a face. */
+  unlink(face: Face): void {
+    this.#record(this.world.apply({ links: [{ face, links: null }] }));
   }
 
-  /** Takes all track off every face, leaving the cubes, as a single undoable edit. */
-  clearTrack(): void {
-    const tracks = [...this.world.tracks()].map(([face]) => ({ face, piece: null }));
-    this.#record(this.world.apply({ tracks }));
+  /** Takes the links off every face, leaving the cubes, as a single undoable edit. */
+  unlinkAll(): void {
+    const links = [...this.world.linkedFaces()].map(([face]) => ({ face, links: null }));
+    this.#record(this.world.apply({ links }));
   }
 
-  /** Removes every cube, and the track on them, as a single undoable edit. */
+  /** Removes every cube, and the links on them, as a single undoable edit. */
   clear(): void {
     this.#record(this.world.apply({ remove: [...this.world.cells()] }));
   }

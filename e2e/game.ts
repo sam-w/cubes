@@ -1,14 +1,15 @@
 import { type Page, test as base } from "@playwright/test";
 import type { Cell } from "../src/cell";
+import type { Links } from "../src/links";
 import type { SavedView } from "../src/persistence";
 import type { Vec3 } from "../src/picking";
-import type { Face, Piece } from "../src/track";
+import type { Face } from "../src/surface";
 
 interface Setup {
   /** Cubes already built when the page loads. */
   cubes?: Cell[];
-  /** Track already laid when the page loads. */
-  tracks?: [Face, Piece][];
+  /** Faces already linked when the page loads. */
+  links?: [Face, Links][];
   /** Camera view when the page loads. */
   view?: Partial<SavedView>;
 }
@@ -22,7 +23,7 @@ export class CubesGame {
 
   // Game state, read through the `?e2e` test hook.
   cubes = () => this.page.evaluate(() => window.cubesTestHook!.cubes());
-  tracks = () => this.page.evaluate(() => window.cubesTestHook!.tracks());
+  linkedFaces = () => this.page.evaluate(() => window.cubesTestHook!.linkedFaces());
   mode = () => this.page.evaluate(() => window.cubesTestHook!.mode());
   view = () => this.page.evaluate(() => window.cubesTestHook!.view());
   hoverTarget = () => this.page.evaluate(() => window.cubesTestHook!.hoverTarget());
@@ -136,19 +137,11 @@ export class CubesGame {
 }
 
 /** Seeds session storage once per tab, so a later reload keeps whatever the test built. */
-function seed({
-  cubes,
-  tracks,
-  view,
-}: {
-  cubes: Cell[];
-  tracks: [Face, Piece][];
-  view: SavedView;
-}) {
+function seed({ cubes, links, view }: { cubes: Cell[]; links: [Face, Links][]; view: SavedView }) {
   if (sessionStorage.getItem("e2e:seeded")) return;
   sessionStorage.setItem("e2e:seeded", "1");
-  const saved = tracks.map(([{ cell, side }, piece]) => [...cell, side, piece]);
-  sessionStorage.setItem("cubes:world", JSON.stringify({ version: 2, cubes, tracks: saved }));
+  const saved = links.map(([{ cell, side }, faceLinks]) => [...cell, side, faceLinks]);
+  sessionStorage.setItem("cubes:world", JSON.stringify({ version: 3, cubes, links: saved }));
   sessionStorage.setItem("cubes:view", JSON.stringify(view));
 }
 
@@ -157,8 +150,8 @@ const DEFAULT_VIEW: SavedView = { x: 0, z: 0, zoom: 1, turns: 0 };
 /** `test` with an `openGame` fixture: `const game = await openGame({ cubes: [[0, 0, 0]] })`. */
 export const test = base.extend<{ openGame: (setup?: Setup) => Promise<CubesGame> }>({
   openGame: async ({ page }, use) => {
-    await use(async ({ cubes = [], tracks = [], view = {} } = {}) => {
-      await page.addInitScript(seed, { cubes, tracks, view: { ...DEFAULT_VIEW, ...view } });
+    await use(async ({ cubes = [], links = [], view = {} } = {}) => {
+      await page.addInitScript(seed, { cubes, links, view: { ...DEFAULT_VIEW, ...view } });
       await page.goto("/?e2e");
       await page.waitForFunction(() => !!window.cubesTestHook);
       return new CubesGame(page);

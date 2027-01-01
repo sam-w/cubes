@@ -10,10 +10,10 @@ import {
   rightOf,
   topFaceOf,
   topOf,
-  trackClick,
-  trackRightClick,
+  linkToolClick,
+  linkToolRightClick,
   worldWith,
-  worldWithTrack,
+  worldWithLinks,
 } from "./test/helpers";
 
 describe("left click", () => {
@@ -64,43 +64,43 @@ describe("right click", () => {
   });
 });
 
-describe("left click with the track tool", () => {
-  it("lays track on the clicked top face", () => {
-    expect(trackClick(topFaceOf([2, 0, 3]))).toLayTrackOn(topOf([2, 0, 3]));
+describe("left click with the link tool", () => {
+  it("cycles the links on the clicked top face", () => {
+    expect(linkToolClick(topFaceOf([2, 0, 3]))).toCycleLinksOn(topOf([2, 0, 3]));
   });
 
-  it("lays track on the clicked side face", () => {
-    expect(trackClick(rightFaceOf([2, 0, 3]))).toLayTrackOn(rightOf([2, 0, 3]));
+  it("cycles the links on the clicked side face", () => {
+    expect(linkToolClick(rightFaceOf([2, 0, 3]))).toCycleLinksOn(rightOf([2, 0, 3]));
   });
 
   it("does nothing on the ground", () => {
-    expect(trackClick(groundAt(0.5, 0.5))).toDoNothing();
+    expect(linkToolClick(groundAt(0.5, 0.5))).toDoNothing();
   });
 });
 
-describe("right click with the track tool", () => {
-  it("lifts track from the clicked face", () => {
-    const world = worldWithTrack(topOf([0, 0, 0]), "cross");
-    expect(trackRightClick(topFaceOf([0, 0, 0]), world)).toLiftTrackFrom(topOf([0, 0, 0]));
+describe("right click with the link tool", () => {
+  it("unlinks the clicked face", () => {
+    const world = worldWithLinks(topOf([0, 0, 0]), "bottom-top+left-right");
+    expect(linkToolRightClick(topFaceOf([0, 0, 0]), world)).toUnlink(topOf([0, 0, 0]));
   });
 
-  it("does nothing on a face with no track", () => {
-    expect(trackRightClick(topFaceOf([0, 0, 0]), worldWith([0, 0, 0]))).toDoNothing();
+  it("does nothing on a face with no links", () => {
+    expect(linkToolRightClick(topFaceOf([0, 0, 0]), worldWith([0, 0, 0]))).toDoNothing();
   });
 
   it("never removes the cube", () => {
-    expect(trackRightClick(leftFaceOf([0, 0, 0]), worldWith([0, 0, 0]))).toDoNothing();
+    expect(linkToolRightClick(leftFaceOf([0, 0, 0]), worldWith([0, 0, 0]))).toDoNothing();
   });
 });
 
-describe("building next to track", () => {
-  it("won't place a cube onto a tracked face", () => {
-    const world = worldWithTrack(topOf([0, 0, 0]), "cross");
+describe("building next to links", () => {
+  it("won't place a cube onto a linked face", () => {
+    const world = worldWithLinks(topOf([0, 0, 0]), "bottom-top+left-right");
     expect(leftClickIn(world, topFaceOf([0, 0, 0]))).toDoNothing();
   });
 
-  it("won't place a cube on the ground beside a tracked side face", () => {
-    const world = worldWithTrack(rightOf([0, 0, 0]), "cross");
+  it("won't place a cube on the ground beside a linked side face", () => {
+    const world = worldWithLinks(rightOf([0, 0, 0]), "bottom-top+left-right");
     expect(leftClickIn(world, groundAt(1.5, 0.5))).toDoNothing();
   });
 });

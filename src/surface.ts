@@ -2,11 +2,16 @@ import { type Cell, cellKey } from "./cell";
 import type { Vec3 } from "./picking";
 
 /**
- * Rail track laid on cube faces. Pure data and rules: no Three.js, no DOM.
+ * The surface of the cubes: the faces nothing covers, and how they meet. Pure data and rules:
+ * no Three.js, no DOM.
  *
  * Each face has its own frame: looking at the face from outside, "top" is world up (+y) on
- * the side faces. On the top and bottom faces "top" is a fixed world direction, so track
- * turns with the world when the view rotates.
+ * the side faces. On the top and bottom faces "top" is a fixed world direction, so links turn
+ * with the world when the view rotates.
+ *
+ * Each edge of a visible face is shared with exactly one other visible face: in an inside
+ * corner, the side of the cube diagonally beyond; on flat ground, the same side of the next
+ * cube along; round an outside corner, the next face of the same cube.
  */
 
 /** Which face of a cube, by its outward normal. */
@@ -24,71 +29,20 @@ export type FaceKey = `${number},${number},${number}${Side}`;
 /** An edge of a face, in the face's own frame. */
 export type Edge = "top" | "right" | "bottom" | "left";
 
-/**
- * A track piece, named by its routes joined with "+". A route "a-b" runs from edge a to edge
- * b (straight across, or a curve round the corner); a route "a" is a stub from edge a to the
- * centre, the stem of a T junction. "cross" is two straights crossing.
- */
-export type Piece =
-  | "bottom-top"
-  | "left-right"
-  | "bottom-left"
-  | "left-top"
-  | "top-right"
-  | "right-bottom"
-  | "cross"
-  | "left-right+bottom"
-  | "bottom-top+left"
-  | "left-right+top"
-  | "bottom-top+right"
-  | "bottom-left+top-right"
-  | "left-top+right-bottom";
+export const EDGES: readonly Edge[] = ["top", "right", "bottom", "left"];
 
-/**
- * The order clicking steps through. After the last piece it wraps round to the first: the
- * face never goes empty from clicking, only when its track is lifted.
- */
-export const PIECE_CYCLE: readonly Piece[] = [
-  "bottom-top",
-  "left-right",
-  "bottom-left",
-  "left-top",
-  "top-right",
-  "right-bottom",
-  "cross",
-  "left-right+bottom",
-  "bottom-top+left",
-  "left-right+top",
-  "bottom-top+right",
-  "bottom-left+top-right",
-  "left-top+right-bottom",
-];
-
-/** One run of rail: between two edges, or from an edge to the centre. */
-export type Route = readonly [from: Edge, to?: Edge];
-
-/** The piece after `piece` in the click cycle, wrapping round after the last. */
-export const nextPiece = (piece: Piece): Piece =>
-  PIECE_CYCLE[(PIECE_CYCLE.indexOf(piece) + 1) % PIECE_CYCLE.length] ?? piece;
-
-export const isPiece = (value: unknown): value is Piece => PIECE_CYCLE.includes(value as Piece);
-
-export const isSide = (value: unknown): value is Side => SIDES.includes(value as Side);
-
-/** The runs of rail a piece is made of. */
-export function routesOf(piece: Piece): Route[] {
-  if (piece === "cross")
-    return [
-      ["bottom", "top"],
-      ["left", "right"],
-    ];
-  return piece.split("+").map((route) => route.split("-") as unknown as Route);
+/** An edge of a particular face. */
+export interface FaceEdge {
+  face: Face;
+  edge: Edge;
 }
 
-/** The edges a piece's rails reach. */
-export const armsOf = (piece: Piece): Edge[] => [
-  ...new Set(routesOf(piece).flatMap((route) => route.filter((edge) => edge !== undefined))),
-];
+/** What the surface rules need to know about the world. */
+export interface Cubes {
+  has(cell: Cell): boolean;
+}
+
+export const isSide = (value: unknown): value is Side => SIDES.includes(value as Side);
 
 const NORMALS: Record<Side, Vec3> = {
   "+x": [1, 0, 0],
@@ -169,4 +123,39 @@ export function edgeDirection(side: Side, edge: Edge): Vec3 {
   const { up, right } = faceFrame(side);
   const directions: Record<Edge, Vec3> = { top: up, right, bottom: flip(up), left: flip(right) };
   return directions[edge];
+}
+
+const add = ([ax, ay, az]: Vec3, [bx, by, bz]: Vec3): Cell => [ax + bx, ay + by, az + bz];
+const same = (a: Vec3, b: Vec3) => a.every((value, i) => value === b[i]);
+
+/** The edge of `face` that lies in world direction `direction` from its centre. */
+function edgeToward(face: Face, direction: Vec3): FaceEdge {
+  const edge = EDGES.find((e) => same(edgeDirection(face.side, e), direction)) ?? "top";
+  return { face, edge };
+}
+
+/** The visible face across `edge` of `face`, and which of its edges is the shared one. */
+export function faceAcross(cubes: Cubes, { face, edge }: FaceEdge): FaceEdge {
+  const normal = normalOf(face.side);
+  const out = edgeDirection(face.side, edge);
+  const diagonal = add(add(face.cell, normal), out);
+  if (cubes.has(diagonal)) {
+    return edgeToward({ cell: diagonal, side: sideOf(flip(out)) }, flip(normal));
+  }
+  const beside = add(face.cell, out);
+  if (cubes.has(beside)) return edgeToward({ cell: beside, side: face.side }, flip(out));
+  return edgeToward({ cell: face.cell, side: sideOf(out) }, normal);
+}
+
+/**
+ * How the surface turns at a shared edge: "flat" onto a face lying the same way, "outside"
+ * over the cube's own edge onto its next face, or "inside" up or down a wall.
+ */
+export type Fold = "flat" | "outside" | "inside";
+
+/** How the surface turns at `edge` of `face`. */
+export function foldAt(cubes: Cubes, faceEdge: FaceEdge): Fold {
+  const { face } = faceAcross(cubes, faceEdge);
+  if (face.side === faceEdge.face.side) return "flat";
+  return same(face.cell, faceEdge.face.cell) ? "outside" : "inside";
 }

@@ -51,65 +51,62 @@ describe("redo", () => {
   });
 });
 
-describe("undoing track", () => {
+describe("undoing links", () => {
   const top = topOf([0, 0, 0]);
 
   it("takes back one click at a time", () => {
-    expect(editSession([0, 0, 0]).cycleTrack(top, 3).undo().world).toHaveTrack(top, "left-right");
+    expect(editSession([0, 0, 0]).cycleLinks(top, 3).undo().world).toLink(top, "left-right");
   });
 
-  it("puts back lifted track", () => {
-    expect(editSession([0, 0, 0]).cycleTrack(top).liftTrack(top).undo().world).toHaveTrack(
+  it("puts back links taken off a face", () => {
+    expect(editSession([0, 0, 0]).cycleLinks(top).unlink(top).undo().world).toLink(
       top,
       "bottom-top",
     );
   });
 
-  it("puts back the track on a removed cube", () => {
-    const { world } = editSession([0, 0, 0]).cycleTrack(top).remove([0, 0, 0]).undo();
-    expect(world).toHaveTrack(top, "bottom-top");
+  it("puts back the links on a removed cube", () => {
+    const { world } = editSession([0, 0, 0]).cycleLinks(top).remove([0, 0, 0]).undo();
+    expect(world).toLink(top, "bottom-top");
   });
 
-  it("puts back all track after delete all", () => {
-    expect(editSession([0, 0, 0]).cycleTrack(top, 7).clear().undo().world).toHaveTrack(
+  it("puts back every link after delete all", () => {
+    expect(editSession([0, 0, 0]).cycleLinks(top, 7).clear().undo().world).toLink(
       top,
-      "cross",
+      "bottom-top+left-right",
     );
   });
 
   it("redoes a click", () => {
-    expect(editSession([0, 0, 0]).cycleTrack(top).undo().redo().world).toHaveTrack(
-      top,
-      "bottom-top",
-    );
+    expect(editSession([0, 0, 0]).cycleLinks(top).undo().redo().world).toLink(top, "bottom-top");
   });
 
-  it("skips lifting track from a bare face", () => {
-    expect(editSession([0, 0, 0]).liftTrack(top).editor).not.toBeUndoable();
+  it("skips unlinking a bare face", () => {
+    expect(editSession([0, 0, 0]).unlink(top).editor).not.toBeUndoable();
   });
 });
 
-describe("deleting all track", () => {
+describe("deleting all links", () => {
   const top = topOf([0, 0, 0]);
 
-  it("takes the track off every face", () => {
-    expect(editSession([0, 0, 0]).cycleTrack(top).clearTrack().world).toHaveNoTrack(top);
+  it("takes the links off every face", () => {
+    expect(editSession([0, 0, 0]).cycleLinks(top).unlinkAll().world).toHaveNoLinks(top);
   });
 
   it("leaves the cubes", () => {
-    expect(editSession([0, 0, 0]).cycleTrack(top).clearTrack().world).toHaveCubes([0, 0, 0]);
+    expect(editSession([0, 0, 0]).cycleLinks(top).unlinkAll().world).toHaveCubes([0, 0, 0]);
   });
 
   it("is undone in one step", () => {
     const { world } = editSession([0, 0, 0], [2, 0, 0])
-      .cycleTrack(top)
-      .cycleTrack(topOf([2, 0, 0]), 7)
-      .clearTrack()
+      .cycleLinks(top)
+      .cycleLinks(topOf([2, 0, 0]), 7)
+      .unlinkAll()
       .undo();
-    expect(world).toHaveTrack(topOf([2, 0, 0]), "cross");
+    expect(world).toLink(topOf([2, 0, 0]), "bottom-top+left-right");
   });
 
-  it("is skipped when there's no track", () => {
-    expect(editSession([0, 0, 0]).clearTrack().editor).not.toBeUndoable();
+  it("is skipped when nothing is linked", () => {
+    expect(editSession([0, 0, 0]).unlinkAll().editor).not.toBeUndoable();
   });
 });

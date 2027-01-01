@@ -74,7 +74,7 @@ const BUTTON_NAMES: Record<number, Button | undefined> = {
 };
 const PAN_BUTTONS = new Set([MIDDLE_BUTTON, RIGHT_BUTTON]);
 /** Commands that run once per key press, however long the key is held. */
-const ONCE_PER_PRESS = new Set<Command>(["rotateLeft", "rotateRight", "toggleTrack"]);
+const ONCE_PER_PRESS = new Set<Command>(["rotateLeft", "rotateRight", "toggleLinkTool"]);
 
 export class Interaction {
   #press: Press | null = null;

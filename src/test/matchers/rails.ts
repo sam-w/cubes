@@ -1,8 +1,10 @@
 import { expect } from "vitest";
 import type { Cell } from "../../cell";
 import type { Vec3 } from "../../picking";
-import { type Face, normalOf } from "../../track";
-import { type Bar, LIFT } from "../../track-geometry";
+import { type Face, type Side, normalOf } from "../../surface";
+import { type Bar, LIFT } from "../../themes/rails/rails";
+import { slotsOf } from "../../themes/rails/slots";
+import type { World } from "../../world";
 import { formatCell, formatFace } from "./shared";
 
 interface RailMatchers<R = unknown> {
@@ -14,6 +16,8 @@ interface RailMatchers<R = unknown> {
   toDipInto(cell: Cell): R;
   /** Some of the rails rise off `face`, well past the lift rails sit at. */
   toRiseOff(face: Face): R;
+  /** The world has a slot cut in `cell`'s edge between faces `sides`. */
+  toHaveSlotAt(cell: Cell, sides: [Side, Side]): R;
 }
 
 declare module "vitest" {
@@ -75,5 +79,16 @@ expect.extend({
     const pass = highest > 3 * LIFT;
     const claim = `rise off ${formatFace(face)}`;
     return verdict(pass, this.isNot, claim, `they reach only ${highest.toFixed(3)} off it`);
+  },
+  toHaveSlotAt(received: World, cell: Cell, [a, b]: [Side, Side]) {
+    const slots = slotsOf(received, cell);
+    const pass = slots.some((s) => s.includes(a) && s.includes(b));
+    const not = this.isNot ? "not " : "";
+    const found = slots.map((s) => s.join("/")).join(", ") || "none";
+    return {
+      pass,
+      message: () =>
+        `expected world ${not}to have a slot in the ${a}/${b} edge of ${formatCell(cell)}, but its slots are: ${found}`,
+    };
   },
 });

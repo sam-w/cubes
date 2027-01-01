@@ -1,6 +1,7 @@
 # Cubes
 
-A browser game: an infinite isometric grid where players place and remove cubes.
+A browser game: an infinite isometric grid where players place and remove cubes, and link the
+edges of cube faces into paths.
 Stack: Three.js, Vite, TypeScript (strict), pnpm.
 
 ## Commands
@@ -23,6 +24,10 @@ Stack: Three.js, Vite, TypeScript (strict), pnpm.
   named functions. Keep nesting to 3 levels at most (oxlint `max-depth`).
 - **Keep game logic pure.** The world store and picking rules must not import Three.js or touch the
   DOM, so they can be unit-tested in Node. Three.js and DOM code goes in thin adapter modules.
+- **Path rules say nothing about looks.** `surface.ts`, `links.ts` and `paths.ts` speak only of
+  faces, edges, links, joins and folds. How paths look (rails, bends, slots) belongs to a theme in
+  `src/themes/<name>/`, behind `PathTheme` in `src/themes/theme.ts`. A face holds a set of links
+  written like `"left-right+bottom"`: no noun for the set (not "piece" or "tile").
 
 ## Tests
 

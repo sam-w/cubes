@@ -1,8 +1,9 @@
 import { expect as base } from "@playwright/test";
 import type { Cell } from "../src/cell";
+import type { Links } from "../src/links";
 import type { SavedView } from "../src/persistence";
 import type { Mode, Target, Vec3 } from "../src/picking";
-import type { Face, Piece } from "../src/track";
+import type { Face } from "../src/surface";
 import type { CubesGame } from "./game";
 
 /** How long a game-state matcher keeps retrying before it fails. */
@@ -17,8 +18,8 @@ const sortCells = (cells: Cell[]) =>
 const formatFace = ({ cell, side }: Face) => `the ${side} face of ${formatCell(cell)}`;
 function describeTarget(t: Target | null): string {
   if (!t) return "nothing";
-  if (t.kind === "layTrack") return `track to lay on ${formatFace(t.face)}`;
-  if (t.kind === "liftTrack") return `track to lift from ${formatFace(t.face)}`;
+  if (t.kind === "cycleLinks") return `links to change on ${formatFace(t.face)}`;
+  if (t.kind === "unlink") return `links to lift from ${formatFace(t.face)}`;
   return `${t.kind === "place" ? "a ghost" : "a removal highlight"} at ${formatCell(t.cell)}`;
 }
 const sameFace = (a: Face, b: Face) => formatFace(a) === formatFace(b);
@@ -47,6 +48,21 @@ async function poll<T>(
 
 const sameCells = (a: Cell[], b: Cell[]) =>
   JSON.stringify(sortCells(a)) === JSON.stringify(sortCells(b));
+
+const describeLinks = (links: Links | null) => (links ? `${links} links` : "no links");
+
+/** Polls the links on `face` until they are `expected` (null: none). */
+function pollLinks(isNot: boolean, game: CubesGame, face: Face, expected: Links | null) {
+  const linksOn = async () =>
+    (await game.linkedFaces()).find(([f]) => sameFace(f, face))?.[1] ?? null;
+  return poll(
+    isNot,
+    linksOn,
+    (actual) => actual === expected,
+    (actual) => `it has ${describeLinks(actual)} there`,
+    `to have ${describeLinks(expected)} on ${formatFace(face)}`,
+  );
+}
 
 export const expect = base.extend({
   /** The world holds exactly these cubes, in any order. */
@@ -82,16 +98,14 @@ export const expect = base.extend({
     );
   },
 
-  /** The world has `piece` on `face`, or no track there when `piece` is null. */
-  async toHaveTrack(game: CubesGame, face: Face, piece: Piece | null) {
-    const pieceOn = async () => (await game.tracks()).find(([f]) => sameFace(f, face))?.[1] ?? null;
-    return poll(
-      this.isNot,
-      pieceOn,
-      (actual) => actual === piece,
-      (actual) => `it has ${actual ?? "no"} track there`,
-      `to have ${piece ?? "no"} track on ${formatFace(face)}`,
-    );
+  /** The world has exactly `links` on `face`. */
+  async toLink(game: CubesGame, face: Face, links: Links) {
+    return pollLinks(this.isNot, game, face, links);
+  },
+
+  /** The world has no links on `face`. */
+  async toHaveNoLinks(game: CubesGame, face: Face) {
+    return pollLinks(this.isNot, game, face, null);
   },
 
   /** The game is using this tool. */

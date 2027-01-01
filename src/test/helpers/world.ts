@@ -1,6 +1,7 @@
 import type { Cell } from "../../cell";
 import { Editor } from "../../history";
-import type { Face, Piece } from "../../track";
+import type { Links } from "../../links";
+import type { Face } from "../../surface";
 import { World } from "../../world";
 
 export function worldWith(...cells: Cell[]): World {
@@ -11,7 +12,7 @@ export function worldWith(...cells: Cell[]): World {
 
 /**
  * A world with an editor, driven by a chainable script:
- * `editSession([0, 0, 0]).place([1, 0, 0]).cycleTrack(topOf([0, 0, 0]), 3).undo()`.
+ * `editSession([0, 0, 0]).place([1, 0, 0]).cycleLinks(topOf([0, 0, 0]), 3).undo()`.
  */
 export function editSession(...cells: Cell[]) {
   const world = worldWith(...cells);
@@ -27,22 +28,22 @@ export function editSession(...cells: Cell[]) {
       editor.remove(cell);
       return session;
     },
-    /** Sets up `piece` on `face` directly, outside the undo history. */
-    withTrack(face: Face, piece: Piece) {
-      world.apply({ tracks: [{ face, piece }] });
+    /** Sets up `links` on `face` directly, outside the undo history. */
+    withLinks(face: Face, links: Links) {
+      world.apply({ links: [{ face, links }] });
       return session;
     },
-    /** Clicks `face` with the track tool `times` times. */
-    cycleTrack(face: Face, times = 1) {
-      for (let i = 0; i < times; i++) editor.cycleTrack(face);
+    /** Clicks `face` with the link tool `times` times. */
+    cycleLinks(face: Face, times = 1) {
+      for (let i = 0; i < times; i++) editor.cycleLinks(face);
       return session;
     },
-    liftTrack(face: Face) {
-      editor.liftTrack(face);
+    unlink(face: Face) {
+      editor.unlink(face);
       return session;
     },
-    clearTrack() {
-      editor.clearTrack();
+    unlinkAll() {
+      editor.unlinkAll();
       return session;
     },
     clear() {

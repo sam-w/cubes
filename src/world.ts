@@ -1,70 +1,70 @@
 import { type Cell, type CellKey, cellKey, parseCellKey } from "./cell";
+import type { Links } from "./links";
 import {
   type Face,
   type FaceKey,
-  type Piece,
   cellBeyond,
   faceKey,
   facesCoveredBy,
   facesOf,
   parseFaceKey,
-} from "./track";
+} from "./surface";
 
-/** The piece wanted on a face; null clears it. */
-export interface TrackChange {
+/** The links wanted on a face; null unlinks it. */
+export interface LinkChange {
   face: Face;
-  piece: Piece | null;
+  links: Links | null;
 }
 
-/** What happened to the track on one face. */
-export interface TrackEdit {
+/** What happened to the links on one face. */
+export interface LinkEdit {
   face: Face;
-  from: Piece | null;
-  to: Piece | null;
+  from: Links | null;
+  to: Links | null;
 }
 
-/** Cells to add and remove, and track to set, in one change. */
+/** Cells to add and remove, and links to set, in one change. */
 export interface Changes {
   add?: readonly Cell[];
   remove?: readonly Cell[];
-  tracks?: readonly TrackChange[];
+  links?: readonly LinkChange[];
 }
 
 /**
  * What a change actually did, with no-ops left out: adding to full or blocked cells,
- * removing empty ones, and track that can't go where it was asked to.
+ * removing empty ones, and links that can't go where they were asked to.
  */
 export interface Edit {
   added: Cell[];
   removed: Cell[];
-  tracks: TrackEdit[];
+  links: LinkEdit[];
 }
 
 /**
- * The set of placed cubes and the track laid on their faces. Any cell can hold a cube, so
- * cubes left floating after a removal below them stay where they are. Track lives only on
- * visible faces: removing a cube takes its track with it, and a cube can't be placed where
- * it would hide track.
+ * The set of placed cubes and the links on their faces. Any cell can hold a cube, so cubes
+ * left floating after a removal below them stay where they are. Links live only on visible
+ * faces: removing a cube takes its links with it, and a cube can't be placed where it would
+ * hide links.
  */
 export class World {
   readonly #cubes = new Set<CellKey>();
-  readonly #tracks = new Map<FaceKey, Piece>();
+  readonly #links = new Map<FaceKey, Links>();
   readonly #listeners = new Set<(edit: Edit) => void>();
 
   has(cell: Cell): boolean {
     return this.#cubes.has(cellKey(cell));
   }
 
-  /** True if a cube could go in `cell`: it's empty and wouldn't hide any track. */
+  /** True if a cube could go in `cell`: it's empty and wouldn't hide any links. */
   canPlace(cell: Cell): boolean {
-    return !this.has(cell) && !facesCoveredBy(cell).some((face) => this.trackAt(face));
+    return !this.has(cell) && !facesCoveredBy(cell).some((face) => this.linksAt(face));
   }
 
-  trackAt(face: Face): Piece | undefined {
-    return this.#tracks.get(faceKey(face));
+  linksAt(face: Face): Links | undefined {
+    return this.#links.get(faceKey(face));
   }
 
-  /** Returns false if the cell was already occupied or the cube would hide track. */
+  /** Returns false if the cell was already occupied or the cube would hide links. */
   add(cell: Cell): boolean {
     return this.apply({ add: [cell] }).added.length > 0;
   }
@@ -75,15 +75,15 @@ export class World {
   }
 
   /**
-   * Applies removals, then additions, then track, as one change, notifying listeners at most
-   * once. That order lets one change re-add a cube and the track on it.
+   * Applies removals, then additions, then links, as one change, notifying listeners at most
+   * once. That order lets one change re-add a cube and the links on it.
    */
-  apply({ add = [], remove = [], tracks = [] }: Changes): Edit {
-    const edit: Edit = { added: [], removed: [], tracks: [] };
+  apply({ add = [], remove = [], links = [] }: Changes): Edit {
+    const edit: Edit = { added: [], removed: [], links: [] };
     for (const cell of remove) this.#removeCube(cell, edit);
     edit.added = add.filter((cell) => this.#addCube(cell));
-    for (const change of tracks) this.#setTrack(change, edit);
-    if (edit.removed.length > 0 || edit.added.length > 0 || edit.tracks.length > 0) {
+    for (const change of links) this.#setLinks(change, edit);
+    if (edit.removed.length > 0 || edit.added.length > 0 || edit.links.length > 0) {
       this.#emit(edit);
     }
     return edit;
@@ -92,7 +92,7 @@ export class World {
   #removeCube(cell: Cell, edit: Edit): void {
     if (!this.#cubes.delete(cellKey(cell))) return;
     edit.removed.push(cell);
-    for (const face of facesOf(cell)) this.#writeTrack(face, null, edit);
+    for (const face of facesOf(cell)) this.#writeLinks(face, null, edit);
   }
 
   #addCube(cell: Cell): boolean {
@@ -101,36 +101,37 @@ export class World {
     return true;
   }
 
-  /** Track needs a cube under it and nothing covering it. */
-  #setTrack({ face, piece }: TrackChange, edit: Edit): void {
-    if (piece && (!this.has(face.cell) || this.has(cellBeyond(face)))) return;
-    this.#writeTrack(face, piece, edit);
+  /** Links need a cube under them and nothing covering them. */
+  #setLinks({ face, links }: LinkChange, edit: Edit): void {
+    if (links && (!this.has(face.cell) || this.has(cellBeyond(face)))) return;
+    this.#writeLinks(face, links, edit);
   }
 
-  #writeTrack(face: Face, piece: Piece | null, edit: Edit): void {
+  #writeLinks(face: Face, links: Links | null, edit: Edit): void {
     const key = faceKey(face);
-    const from = this.#tracks.get(key) ?? null;
-    if (from === piece) return;
-    if (piece) this.#tracks.set(key, piece);
-    else this.#tracks.delete(key);
-    edit.tracks.push({ face, from, to: piece });
+    const from = this.#links.get(key) ?? null;
+    if (from === links) return;
+    if (links) this.#links.set(key, links);
+    else this.#links.delete(key);
+    edit.links.push({ face, from, to: links });
   }
 
   get size(): number {
     return this.#cubes.size;
   }
 
-  /** How many faces have track on them. */
-  get trackCount(): number {
-    return this.#tracks.size;
+  /** How many faces have links on them. */
+  get linkedFaceCount(): number {
+    return this.#links.size;
   }
 
   *cells(): IterableIterator<Cell> {
     for (const key of this.#cubes) yield parseCellKey(key);
   }
 
-  *tracks(): IterableIterator<[Face, Piece]> {
-    for (const [key, piece] of this.#tracks) yield [parseFaceKey(key), piece];
+  /** Every face with links on it, and its links. */
+  *linkedFaces(): IterableIterator<[Face, Links]> {
+    for (const [key, links] of this.#links) yield [parseFaceKey(key), links];
   }
 
   /** Calls `listener` after every change. Returns an unsubscribe function. */

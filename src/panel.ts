@@ -14,7 +14,7 @@ const ICONS: Record<Command, string> = {
   clear:
     '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>' +
     '<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
-  toggleTrack:
+  toggleLinkTool:
     '<path d="M2 17 17 2"/><path d="m2 14 8 8"/><path d="m5 11 8 8"/><path d="m8 8 8 8"/>' +
     '<path d="m11 5 8 8"/><path d="m14 2 8 8"/><path d="M7 22 22 7"/>',
 };
@@ -32,7 +32,7 @@ interface ButtonSpec {
 
 /** Buttons top to bottom; `null` draws a divider. */
 const LAYOUT: (ButtonSpec | null)[] = [
-  { command: "toggleTrack", label: "Lay track", shortcut: "T", keys: "T", toggle: true },
+  { command: "toggleLinkTool", label: "Lay track", shortcut: "T", keys: "T", toggle: true },
   null,
   { command: "undo", label: "Undo", shortcut: `${MOD}Z`, keys: "Meta+Z Control+Z" },
   {
@@ -88,20 +88,20 @@ export class Panel {
     parent.append(root);
   }
 
-  update({ canUndo, canRedo, hasCubes, hasTrack, trackMode }: GameStatus): void {
-    this.#buttons.get("toggleTrack")?.setAttribute("aria-pressed", String(trackMode));
+  update({ canUndo, canRedo, hasCubes, hasLinks, linking }: GameStatus): void {
+    this.#buttons.get("toggleLinkTool")?.setAttribute("aria-pressed", String(linking));
     this.#setEnabled("undo", canUndo);
     this.#setEnabled("redo", canRedo);
-    this.#setEnabled("clear", trackMode ? hasTrack : hasCubes);
-    this.#showClearFor(trackMode);
+    this.#setEnabled("clear", linking ? hasLinks : hasCubes);
+    this.#showClearFor(linking);
   }
 
-  /** In track mode the bin deletes only track: it turns yellow and says so. */
-  #showClearFor(trackMode: boolean): void {
+  /** With the link tool the bin deletes only links: it turns yellow and says so. */
+  #showClearFor(linking: boolean): void {
     const button = this.#buttons.get("clear");
     if (!button) return;
-    const label = trackMode ? "Delete all track" : "Delete all";
-    button.classList.toggle("track-mode", trackMode);
+    const label = linking ? "Delete all track" : "Delete all";
+    button.classList.toggle("link-mode", linking);
     button.setAttribute("aria-label", label);
     button.dataset.tooltip = label;
   }

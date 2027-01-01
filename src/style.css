@@ -85,18 +85,18 @@ body {
   background: rgb(255 77 77 / 0.12);
 }
 
-/* In track mode the bin deletes only track. */
-.panel-button.track-mode {
+/* With the link tool the bin deletes only links. */
+.panel-button.link-mode {
   color: #1d2027;
   background: #e8b86b;
 }
 
-.panel-button.track-mode:hover:not(:disabled) {
+.panel-button.link-mode:hover:not(:disabled) {
   color: #1d2027;
   background: #f0c886;
 }
 
-.panel-button.track-mode:disabled {
+.panel-button.link-mode:disabled {
   background: rgb(232 184 107 / 0.35);
 }
 

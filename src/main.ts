@@ -8,6 +8,7 @@ import { installTestHook } from "./test-hook";
 import { Panel } from "./panel";
 import { createViewSaver, loadView, persistentWorld } from "./persistence";
 import { Sun } from "./sun";
+import { createRailTheme } from "./themes/rails/rail-theme";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game");
 if (!canvas) throw new Error("Missing #game canvas");
@@ -41,7 +42,8 @@ const requestRender = () => {
 };
 camera.onChange(requestRender);
 
-const game = new Game({ world, editor, camera, scene, requestRender });
+const theme = createRailTheme(world);
+const game = new Game({ world, editor, camera, scene, theme, requestRender });
 const panel = new Panel(document.body, (command) => game.command(command));
 game.onStatusChange((status) => panel.update(status));
 const controls = new Controls(canvas, camera, game);

@@ -1,34 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { backLeftOf, editSession, rightOf, slotBitsOfEveryEdge, topOf } from "./test/helpers";
+import { backLeftOf, editSession, rightOf, slotBitsOfEveryEdge, topOf } from "../../test/helpers";
 
 const origin = [0, 0, 0] as const;
 const top = topOf(origin);
 
 describe("slots cut in cube edges", () => {
-  it("are cut where track bends over the edge", () => {
+  it("are cut where rails bend over an outside fold", () => {
     const session = editSession(origin)
-      .withTrack(top, "left-right")
-      .withTrack(rightOf(origin), "bottom-top");
+      .withLinks(top, "left-right")
+      .withLinks(rightOf(origin), "bottom-top");
     expect(session.world).toHaveSlotAt(origin, ["+y", "+x"]);
   });
 
-  it("aren't cut where track stops at the edge", () => {
-    const session = editSession(origin).withTrack(top, "left-right");
+  it("aren't cut where the path stops at the edge", () => {
+    const session = editSession(origin).withLinks(top, "left-right");
     expect(session.world).not.toHaveSlotAt(origin, ["+y", "+x"]);
   });
 
-  it("aren't cut where track on the next face doesn't reach the edge", () => {
+  it("aren't cut where links on the next face don't reach the edge", () => {
     const session = editSession(origin)
-      .withTrack(top, "left-right")
-      .withTrack(rightOf(origin), "left-right");
+      .withLinks(top, "left-right")
+      .withLinks(rightOf(origin), "left-right");
     expect(session.world).not.toHaveSlotAt(origin, ["+y", "+x"]);
   });
 
-  it("aren't cut where track bends up an inside corner", () => {
+  it("aren't cut where rails bend up an inside fold", () => {
     const wall = backLeftOf([1, 1, 0]);
     const session = editSession(origin, [1, 1, 0])
-      .withTrack(top, "left-right")
-      .withTrack(wall, "bottom-top");
+      .withLinks(top, "left-right")
+      .withLinks(wall, "bottom-top");
     expect(session.world).not.toHaveSlotAt([1, 1, 0], ["-x", "-y"]);
   });
 

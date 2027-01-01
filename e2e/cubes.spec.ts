@@ -30,41 +30,42 @@ test.describe("building", () => {
   });
 });
 
-test.describe("laying track", () => {
+test.describe("linking face edges", () => {
   const top = { cell: cube, side: "+y" } as const;
+  const crossing = "bottom-top+left-right" as const;
 
-  test("cycles to a crossroads after seven clicks with the track tool", async ({ openGame }) => {
+  test("cycles to a crossing after seven clicks with the link tool", async ({ openGame }) => {
     const game = await openGame({ cubes: [cube] });
     await game.press("t");
     for (let i = 0; i < 7; i++) await game.click(topCentreOf(cube));
-    await expect(game).toHaveTrack(top, "cross");
+    await expect(game).toLink(top, crossing);
   });
 
-  test("lifts track on right-click", async ({ openGame }) => {
-    const game = await openGame({ cubes: [cube], tracks: [[top, "cross"]] });
+  test("unlinks a face on right-click", async ({ openGame }) => {
+    const game = await openGame({ cubes: [cube], links: [[top, crossing]] });
     await game.press("t");
     await game.rightClick(topCentreOf(cube));
-    await expect(game).toHaveTrack(top, null);
+    await expect(game).toHaveNoLinks(top);
   });
 
-  test("won't build a cube over track", async ({ openGame }) => {
-    const game = await openGame({ cubes: [cube], tracks: [[top, "cross"]] });
+  test("won't build a cube over links", async ({ openGame }) => {
+    const game = await openGame({ cubes: [cube], links: [[top, crossing]] });
     await game.click(topCentreOf(cube));
     await expect(game).toHaveCubes(cube);
   });
 
-  test("deletes all track but keeps the cubes in track mode", async ({ openGame }) => {
-    const game = await openGame({ cubes: [cube], tracks: [[top, "cross"]] });
+  test("deletes all links but keeps the cubes with the link tool", async ({ openGame }) => {
+    const game = await openGame({ cubes: [cube], links: [[top, crossing]] });
     await game.press("t");
     await game.button("Delete all track").click();
-    await expect(game).toHaveTrack(top, null);
+    await expect(game).toHaveNoLinks(top);
     await expect(game).toHaveCubes(cube);
   });
 
-  test("switches to the track tool from the toolbar", async ({ openGame }) => {
+  test("switches to the link tool from the toolbar", async ({ openGame }) => {
     const game = await openGame();
     await game.button("Lay track").click();
-    await expect(game).toBeInMode("track");
+    await expect(game).toBeInMode("link");
   });
 
   test("switches back to building on a second T", async ({ openGame }) => {

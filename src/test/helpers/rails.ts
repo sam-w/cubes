@@ -1,6 +1,7 @@
 import type { Vec3 } from "../../picking";
-import { type Edge, type Face, edgeDirection, normalOf } from "../../track";
-import { LIFT } from "../../track-geometry";
+import { type Edge, type Face, SIDES, edgeDirection, normalOf } from "../../surface";
+import { LIFT } from "../../themes/rails/rails";
+import { slotBit } from "../../themes/rails/slots";
 
 /** The point on `face`'s rails `distance` from its centre towards `edge`, lifted as rails are. */
 export function railPoint(face: Face, edge: Edge, distance: number): Vec3 {
@@ -20,3 +21,16 @@ export const railCorner = (face: Face, a: Edge, b: Edge, inset: number): Vec3 =>
     number,
     number,
   ];
+
+// Slots
+
+const perpendicular = (a: readonly number[], b: readonly number[]) =>
+  a.every((v, i) => v * (b[i] ?? 0) === 0);
+
+/** `slotBit` for every pair of neighbouring faces of a cube: each of its 12 edges, twice. */
+export const slotBitsOfEveryEdge = (): number[] =>
+  SIDES.flatMap((a) =>
+    SIDES.filter((b) => a !== b && perpendicular(normalOf(a), normalOf(b))).map((b) =>
+      slotBit(normalOf(a), normalOf(b)),
+    ),
+  );

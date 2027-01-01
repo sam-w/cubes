@@ -106,9 +106,9 @@ describe("keyboard shortcuts", () => {
   });
 });
 
-describe("the track tool shortcut", () => {
-  it("toggles track laying with T", () => {
-    expect(keyPress("KeyT")).toTrigger("toggleTrack");
+describe("the link tool shortcut", () => {
+  it("toggles the link tool with T", () => {
+    expect(keyPress("KeyT")).toTrigger("toggleLinkTool");
   });
 
   it("ignores Ctrl+T, which belongs to the browser", () => {

@@ -39,18 +39,28 @@ describe("persistent world", () => {
     expect(persistentWorld(storageWithRaw(raw))).toHaveCubes([0, 0, 0]);
   });
 
-  it("keeps track across a reload", () => {
+  it("keeps links across a reload", () => {
     const storage = fakeStorage();
     persistentWorld(storage).apply({
       add: [[0, 0, 0]],
-      tracks: [{ face: topOf([0, 0, 0]), piece: "cross" }],
+      links: [{ face: topOf([0, 0, 0]), links: "left-right+bottom" }],
     });
-    expect(reloadFrom(storage)).toHaveTrack(topOf([0, 0, 0]), "cross");
+    expect(reloadFrom(storage)).toLink(topOf([0, 0, 0]), "left-right+bottom");
   });
 
-  it("skips malformed track but keeps the cubes", () => {
+  it("skips malformed links but keeps the cubes", () => {
     const raw =
-      '{"version":2,"cubes":[[0,0,0]],"tracks":[[0,0,0,"up","cross"],[0,0,0,"+y","loop"]]}';
-    expect(persistentWorld(storageWithRaw(raw))).toHaveNoTrack(topOf([0, 0, 0]));
+      '{"version":3,"cubes":[[0,0,0]],"links":[[0,0,0,"up","left-right"],[0,0,0,"+y","loop"]]}';
+    expect(persistentWorld(storageWithRaw(raw))).toHaveNoLinks(topOf([0, 0, 0]));
+  });
+
+  it("reads links saved as track by version 2", () => {
+    const raw = '{"version":2,"cubes":[[0,0,0]],"tracks":[[0,0,0,"+y","left-right+bottom"]]}';
+    expect(persistentWorld(storageWithRaw(raw))).toLink(topOf([0, 0, 0]), "left-right+bottom");
+  });
+
+  it("reads version 2's crossing, which it called cross", () => {
+    const raw = '{"version":2,"cubes":[[0,0,0]],"tracks":[[0,0,0,"+y","cross"]]}';
+    expect(persistentWorld(storageWithRaw(raw))).toLink(topOf([0, 0, 0]), "bottom-top+left-right");
   });
 });

@@ -13,16 +13,16 @@ import {
 } from "three";
 import type { Cell } from "./cell";
 import type { Target } from "./picking";
-import { type Face, faceFrame } from "./track";
+import { type Face, faceFrame } from "./surface";
 
 const PLACE_COLOR = "#ffffff";
 const REMOVE_COLOR = "#ff4d4d";
-/** How far the face highlight sits off the face, above the rails. */
+/** How far the face highlight sits off the face, above whatever the path theme draws. */
 const FACE_LIFT = 0.02;
 
 /**
  * Shows where a click would act. Building: a ghost cube to place, or a red cube to remove.
- * Laying track: a ghost over the face to lay track on, or a red one over track to lift.
+ * Linking: a ghost over the face whose links would change, or a red one over links to lift.
  */
 export class Highlight {
   readonly group = new Group();
@@ -45,7 +45,7 @@ export class Highlight {
     this.#face.visible = onFace;
     if (onFace) this.#placeOnFace(target.face);
     else this.#cube.position.set(...centreOf(target.cell));
-    const placing = target.kind === "place" || target.kind === "layTrack";
+    const placing = target.kind === "place" || target.kind === "cycleLinks";
     const color = placing ? PLACE_COLOR : REMOVE_COLOR;
     this.#fill.color.set(color);
     this.#fill.opacity = placing ? 0.3 : 0.45;

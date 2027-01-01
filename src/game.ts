@@ -1,4 +1,4 @@
-import type { Scene } from "three";
+import type { Object3D, Scene } from "three";
 import type { ControlTarget } from "./controls";
 import { CubeMeshes } from "./cubes";
 import { Highlight } from "./highlight";
@@ -7,8 +7,7 @@ import type { Command } from "./input";
 import type { IsoCamera } from "./iso-camera";
 import { type Button, type Mode, type Target, resolveTarget } from "./picking";
 import { pickHit } from "./raycast";
-import { SlotMeshes } from "./slot-meshes";
-import { TrackMeshes } from "./track-meshes";
+import type { PathTheme } from "./themes/theme";
 import type { World } from "./world";
 
 /** What the control panel needs to know to enable or disable its buttons. */
@@ -16,9 +15,9 @@ export interface GameStatus {
   canUndo: boolean;
   canRedo: boolean;
   hasCubes: boolean;
-  hasTrack: boolean;
-  /** True while clicks lay track instead of building cubes. */
-  trackMode: boolean;
+  hasLinks: boolean;
+  /** True while clicks link face edges instead of building cubes. */
+  linking: boolean;
 }
 
 export interface GameOptions {
@@ -26,6 +25,8 @@ export interface GameOptions {
   editor: Editor;
   camera: IsoCamera;
   scene: Scene;
+  /** How paths look. */
+  theme: PathTheme;
   /** Asks for the next frame to be drawn. */
   requestRender: () => void;
 }
@@ -33,8 +34,6 @@ export interface GameOptions {
 /** Connects input to the world and keeps the scene in step with it. */
 export class Game implements ControlTarget {
   readonly cubes: CubeMeshes;
-  readonly #tracks: TrackMeshes;
-  readonly #trackSlots: SlotMeshes;
   #mode: Mode = "build";
   readonly #statusListeners = new Set<() => void>();
   readonly #highlight = new Highlight();
@@ -47,26 +46,20 @@ export class Game implements ControlTarget {
   #previewButton: Button = "left";
   readonly #requestRender: () => void;
 
-  constructor({ world, editor, camera, scene, requestRender }: GameOptions) {
+  constructor({ world, editor, camera, scene, theme, requestRender }: GameOptions) {
     this.#requestRender = requestRender;
     this.#world = world;
     this.#editor = editor;
     this.#camera = camera;
-    this.cubes = new CubeMeshes(world, (old, next) => {
-      scene.remove(old);
-      scene.add(next);
-    });
-    this.#tracks = new TrackMeshes(world);
-    this.#trackSlots = new SlotMeshes(world);
-    const loaded = { added: [...world.cells()], removed: [], tracks: [] };
+    const replaceMesh = (old: Object3D, next: Object3D) => scene.remove(old).add(next);
+    this.cubes = new CubeMeshes(world, replaceMesh, theme.cubeStyle);
+    const loaded = { added: [...world.cells()], removed: [], links: [] };
     this.cubes.apply(loaded);
-    this.#tracks.apply(loaded);
-    this.#trackSlots.apply(loaded);
-    scene.add(this.cubes.mesh, this.#tracks.group, this.#trackSlots.group, this.#highlight.group);
+    theme.apply(loaded);
+    scene.add(this.cubes.mesh, theme.object, this.#highlight.group);
     world.onChange((edit) => {
       this.cubes.apply(edit);
-      this.#tracks.apply(edit);
-      this.#trackSlots.apply(edit);
+      theme.apply(edit);
       this.preview(this.#previewButton);
     });
   }
@@ -98,18 +91,18 @@ export class Game implements ControlTarget {
     const target = this.#hoverTarget;
     if (target?.kind === "place") this.#editor.place(target.cell);
     if (target?.kind === "remove") this.#editor.remove(target.cell);
-    if (target?.kind === "layTrack") this.#editor.cycleTrack(target.face);
-    if (target?.kind === "liftTrack") this.#editor.liftTrack(target.face);
+    if (target?.kind === "cycleLinks") this.#editor.cycleLinks(target.face);
+    if (target?.kind === "unlink") this.#editor.unlink(target.face);
   }
 
   command(command: Command): void {
     const actions: Record<Command, () => void> = {
       undo: () => this.#editor.undo(),
       redo: () => this.#editor.redo(),
-      clear: () => (this.#mode === "track" ? this.#editor.clearTrack() : this.#editor.clear()),
+      clear: () => (this.#mode === "link" ? this.#editor.unlinkAll() : this.#editor.clear()),
       rotateLeft: () => this.#camera.rotate(1),
       rotateRight: () => this.#camera.rotate(-1),
-      toggleTrack: () => this.#toggleTrack(),
+      toggleLinkTool: () => this.#toggleLinkTool(),
     };
     actions[command]();
   }
@@ -127,8 +120,8 @@ export class Game implements ControlTarget {
     this.#highlight.show(this.#hoverTarget);
   }
 
-  #toggleTrack(): void {
-    this.#mode = this.#mode === "track" ? "build" : "track";
+  #toggleLinkTool(): void {
+    this.#mode = this.#mode === "link" ? "build" : "link";
     this.preview(this.#previewButton);
     for (const report of this.#statusListeners) report();
   }
@@ -144,8 +137,8 @@ export class Game implements ControlTarget {
       canUndo: this.#editor.canUndo,
       canRedo: this.#editor.canRedo,
       hasCubes: this.#world.size > 0,
-      hasTrack: this.#world.trackCount > 0,
-      trackMode: this.#mode === "track",
+      hasLinks: this.#world.linkedFaceCount > 0,
+      linking: this.#mode === "link",
     };
   }
 }
