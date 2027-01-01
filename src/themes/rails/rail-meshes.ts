@@ -1,20 +1,30 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from "three";
+import { BoxGeometry, Group, Mesh, MeshLambertMaterial, Vector3 } from "three";
 import { type LinkWorld, cellsAffectedBy, joinsOf } from "../../paths";
+import { receiveShadowsWithoutLeaks } from "../../soft-shadows";
 import { type Face, type FaceKey, facesOf, faceKey } from "../../surface";
 import type { Edit } from "../../world";
 import { type Bar, RAIL_THICKNESS, RAIL_WIDTH, railsOf } from "./rails";
 
 const RAIL_COLOR = "#2b2118";
 
+function createRailMaterial(): MeshLambertMaterial {
+  const material = new MeshLambertMaterial({ color: RAIL_COLOR });
+  material.onBeforeCompile = receiveShadowsWithoutLeaks;
+  return material;
+}
+
 /**
  * Bare-minimum rails: thin dark bars. A face's rails depend on how its path joins the faces
  * around it (see rails.ts), so an edit redraws every face near what it changed.
+ *
+ * Rails are lit and shadowed like the face under them, so they stay as distinct from the cube's
+ * border on faces in shade as on faces in sun. They don't cast shadows: they're too thin to see.
  */
 export class RailMeshes {
   readonly group = new Group();
   /** One unit long; each bar stretches it to its own length. */
   readonly #geometry = new BoxGeometry(RAIL_WIDTH, 1, RAIL_THICKNESS);
-  readonly #material = new MeshBasicMaterial({ color: RAIL_COLOR });
+  readonly #material = createRailMaterial();
   readonly #faces = new Map<FaceKey, Group>();
 
   constructor(private readonly world: LinkWorld) {}
@@ -46,6 +56,7 @@ export class RailMeshes {
     const along = new Vector3().subVectors(end, start);
     const across = along.clone().normalize().cross(up);
     const mesh = new Mesh(this.#geometry, this.#material);
+    mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
     mesh.matrix.makeBasis(across, along, up).setPosition(start.add(end).multiplyScalar(0.5));
     return mesh;
