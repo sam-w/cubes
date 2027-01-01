@@ -9,6 +9,8 @@ import { setShadowTexelSize } from "./soft-shadows";
  * ground stays clear.
  */
 export const SUN_DIRECTION = new Vector3(2, 4, 1).normalize();
+/** Warm, so lit faces contrast in hue with the cool fill light (stage.ts). */
+const SUN_COLOR = "#fff0d9";
 const UP = new Vector3(0, 1, 0);
 /** The shadow map's horizontal and vertical axes, as seen from the sun. */
 const SHADOW_RIGHT = new Vector3().crossVectors(UP, SUN_DIRECTION).normalize();
@@ -31,7 +33,7 @@ const shadowRadius = (camera: IsoCamera): number => {
 
 /** The scene's sun: a shadow-casting light whose shadow area follows the camera. */
 export class Sun {
-  readonly light = new DirectionalLight("#ffffff", 3.0);
+  readonly light = new DirectionalLight(SUN_COLOR, 3.0);
 
   constructor(scene: Scene) {
     const { shadow } = this.light;

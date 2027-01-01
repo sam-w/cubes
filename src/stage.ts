@@ -8,6 +8,14 @@ import { Sun } from "./sun";
  */
 const EXPOSURE = 1.4;
 
+/**
+ * Fill light for faces the sun doesn't reach, the same on every face (bottoms included, seen when
+ * the world is flipped). Cool, so against the warm sun unlit faces read as shade by hue as well
+ * as by brightness.
+ */
+const FILL_COLOR = "#a9bbdf";
+const FILL_INTENSITY = 0.7;
+
 /** The renderer, and the lit scene it draws: shared by the game and the theme preview. */
 export function createStage(canvas: HTMLCanvasElement) {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
@@ -19,7 +27,7 @@ export function createStage(canvas: HTMLCanvasElement) {
 
   const scene = new Scene();
   scene.background = new Color("#1d2027");
-  scene.add(new AmbientLight("#ffffff", 0.35));
+  scene.add(new AmbientLight(FILL_COLOR, FILL_INTENSITY));
   const sun = new Sun(scene);
   return { renderer, scene, sun };
 }
