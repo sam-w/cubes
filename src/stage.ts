@@ -1,4 +1,4 @@
-import { AgXToneMapping, AmbientLight, Color, PCFShadowMap, Scene, WebGLRenderer } from "three";
+import { AgXToneMapping, Color, HemisphereLight, PCFShadowMap, Scene, WebGLRenderer } from "three";
 import { Sun } from "./sun";
 
 /**
@@ -9,12 +9,14 @@ import { Sun } from "./sun";
 const EXPOSURE = 1.4;
 
 /**
- * Fill light for faces the sun doesn't reach, the same on every face (bottoms included, seen when
- * the world is flipped). Cool, so against the warm sun unlit faces read as shade by hue as well
- * as by brightness.
+ * Fill light for faces the sun doesn't reach: cool from above, a dimmer shade of the same blue
+ * from below. Against the warm sun, unlit faces read as shade by hue as well as by brightness.
+ * Sides get less fill than tops, and bottoms (seen when the world is flipped) less again, but all
+ * keep one hue.
  */
-const FILL_COLOR = "#a9bbdf";
-const FILL_INTENSITY = 0.7;
+const SKY_COLOR = "#9bb4e0";
+const GROUND_COLOR = "#6c7e9e";
+const FILL_INTENSITY = 1.1;
 
 /** The renderer, and the lit scene it draws: shared by the game and the theme preview. */
 export function createStage(canvas: HTMLCanvasElement) {
@@ -27,7 +29,7 @@ export function createStage(canvas: HTMLCanvasElement) {
 
   const scene = new Scene();
   scene.background = new Color("#1d2027");
-  scene.add(new AmbientLight(FILL_COLOR, FILL_INTENSITY));
+  scene.add(new HemisphereLight(SKY_COLOR, GROUND_COLOR, FILL_INTENSITY));
   const sun = new Sun(scene);
   return { renderer, scene, sun };
 }
