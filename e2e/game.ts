@@ -160,7 +160,7 @@ function seed({ cubes, links, view }: { cubes: Cell[]; links: [Face, Links][]; v
   sessionStorage.setItem("cubes:view", JSON.stringify(view));
 }
 
-const DEFAULT_VIEW: SavedView = { x: 0, z: 0, zoom: 1, turns: 0 };
+const DEFAULT_VIEW: SavedView = { x: 0, z: 0, zoom: 1, turns: 0, flipped: false };
 
 /** `test` with an `openGame` fixture: `const game = await openGame({ cubes: [[0, 0, 0]] })`. */
 export const test = base.extend<{ openGame: (setup?: Setup) => Promise<CubesGame> }>({

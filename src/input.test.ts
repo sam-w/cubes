@@ -97,6 +97,11 @@ describe("keyboard shortcuts", () => {
     expect(keyPress("ArrowRight")).toTrigger("rotateRight");
   });
 
+  it("flips the world up and down with the arrow keys", () => {
+    expect(keyPress("ArrowUp")).toTrigger("flipUp");
+    expect(keyPress("ArrowDown")).toTrigger("flipDown");
+  });
+
   it("leaves Cmd+arrow to the browser", () => {
     expect(keyPress("ArrowLeft", { metaKey: true })).toTriggerNothing();
   });

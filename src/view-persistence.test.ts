@@ -14,6 +14,18 @@ describe("loading the camera view", () => {
     expect(storageWithView('{"x":1,"z":2,"zoom":1}')).toRestoreView(view(1, 2, 1, 0));
   });
 
+  it("restores a world flipped upside down", () => {
+    expect(storageWithView(view(0, 0, 1, 1, true))).toRestoreView(view(0, 0, 1, 1, true));
+  });
+
+  it("treats saves from before flipping existed as the right way up", () => {
+    expect(storageWithView('{"x":1,"z":2,"zoom":1,"turns":1}')).toRestoreView(view(1, 2, 1, 1));
+  });
+
+  it("restores no view when flipped isn't true or false", () => {
+    expect(storageWithView('{"x":0,"z":0,"zoom":1,"flipped":1}')).toRestoreNoView();
+  });
+
   it("wraps out-of-range rotations into 0–3", () => {
     expect(storageWithView(view(0, 0, 1, -1))).toRestoreView(view(0, 0, 1, 3));
   });

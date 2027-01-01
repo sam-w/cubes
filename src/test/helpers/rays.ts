@@ -5,11 +5,12 @@ import { worldWith } from "./world";
 
 // Faces and aim points
 
-/** A cube face, named by the world direction it points. "top" is +y. */
-export type Face = "top" | "+x" | "-x" | "+z" | "-z";
+/** A cube face, named by the world direction it points. "top" is +y, "bottom" is -y. */
+export type Face = "top" | "bottom" | "+x" | "-x" | "+z" | "-z";
 
 export const FACE_NORMALS: Record<Face, Vec3> = {
   top: [0, 1, 0],
+  bottom: [0, -1, 0],
   "+x": [1, 0, 0],
   "-x": [-1, 0, 0],
   "+z": [0, 0, 1],

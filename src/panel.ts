@@ -4,13 +4,23 @@ import type { Command } from "./input";
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgent);
 const MOD = IS_MAC ? "⌘" : "Ctrl+";
 
+const ROTATE_LEFT =
+  '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>';
+const ROTATE_RIGHT =
+  '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>';
+/** Lucide "flip-vertical-2": two triangles mirrored across a dashed line. */
+const FLIP =
+  '<path d="m17 3-5 5-5-5h10"/><path d="m17 21-5-5-5 5h10"/>' +
+  '<path d="M4 12H2"/><path d="M10 12H8"/><path d="M16 12h-2"/><path d="M22 12h-2"/>';
+
 /** Icon paths on a 24×24 grid, drawn as 2px strokes (from Lucide, ISC licence). */
 const ICONS: Record<Command, string> = {
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
-  rotateLeft: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
-  rotateRight:
-    '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+  rotateLeft: ROTATE_LEFT,
+  rotateRight: ROTATE_RIGHT,
+  flipUp: FLIP,
+  flipDown: FLIP,
   clear:
     '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>' +
     '<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
@@ -44,6 +54,7 @@ const LAYOUT: (ButtonSpec | null)[] = [
   null,
   { command: "rotateLeft", label: "Rotate left", shortcut: "←", keys: "ArrowLeft" },
   { command: "rotateRight", label: "Rotate right", shortcut: "→", keys: "ArrowRight" },
+  { command: "flipUp", label: "Flip", shortcut: "↑ ↓", keys: "ArrowUp ArrowDown" },
   null,
   { command: "clear", label: "Delete all", danger: true },
 ];

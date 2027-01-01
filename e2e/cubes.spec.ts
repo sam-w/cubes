@@ -168,6 +168,31 @@ test.describe("camera", () => {
     await expect(game).toBeTurned(1);
   });
 
+  test("flips the world upside down with the up arrow", async ({ openGame }) => {
+    const game = await openGame();
+    await game.press("ArrowUp");
+    await expect(game).toBeFlipped();
+  });
+
+  test("flips the world back with the down arrow", async ({ openGame }) => {
+    const game = await openGame({ view: { flipped: true } });
+    await game.press("ArrowDown");
+    await expect(game).not.toBeFlipped();
+  });
+
+  test("builds on the faces you can see after flipping and rotating", async ({ openGame }) => {
+    const game = await openGame({ cubes: [cube], view: { flipped: true } });
+    await game.press("ArrowLeft");
+    await game.click(centreOfFace(cube, "+z"));
+    await expect(game).toHaveCubes(cube, [0, 0, 1]);
+  });
+
+  test("builds under a cube after flipping the world upside down", async ({ openGame }) => {
+    const game = await openGame({ cubes: [[0, 1, 0]], view: { flipped: true } });
+    await game.click(centreOfFace([0, 1, 0], "bottom"));
+    await expect(game).toHaveCubes([0, 1, 0], cube);
+  });
+
   test("builds on the faces you can see after rotating", async ({ openGame }) => {
     const game = await openGame({ cubes: [cube] });
     await game.press("ArrowLeft");

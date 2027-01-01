@@ -102,6 +102,8 @@ export class Game implements ControlTarget {
       clear: () => (this.#mode === "link" ? this.#editor.unlinkAll() : this.#editor.clear()),
       rotateLeft: () => this.#camera.rotate(1),
       rotateRight: () => this.#camera.rotate(-1),
+      flipUp: () => this.#camera.flip(1),
+      flipDown: () => this.#camera.flip(-1),
       toggleLinkTool: () => this.#toggleLinkTool(),
     };
     actions[command]();

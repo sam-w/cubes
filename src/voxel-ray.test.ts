@@ -26,6 +26,14 @@ describe("castRay — ground", () => {
   it("sees past a cube to the ground just beside it", () => {
     expect(cast(aimAt(groundPoint(1.2, 0.5)), [0, 0, 0])).toHitGroundAt(1.2, 0.5);
   });
+
+  it("sees through the ground from below, to the bottom of a cube", () => {
+    expect(cast(rayFrom(0.5, -10, 0.5, [0, 1, 0]), [0, 1, 0])).toHitFaceOf([0, 1, 0], "bottom");
+  });
+
+  it("misses everything looking up through empty ground", () => {
+    expect(castWithin(100, rayFrom(0.5, -10, 0.5, [1, 1, 1]))).toMissEverything();
+  });
 });
 
 describe("castRay — cube faces", () => {

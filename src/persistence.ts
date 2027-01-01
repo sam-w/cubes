@@ -100,6 +100,8 @@ export interface SavedView {
   zoom: number;
   /** Counter-clockwise quarter turns of the world, 0–3. */
   turns: number;
+  /** True when the world is upside down: flipped a half turn about the screen's horizontal. */
+  flipped: boolean;
 }
 
 /** Wraps any whole number of quarter turns into 0–3. */
@@ -111,10 +113,16 @@ const VIEW_KEY = "cubes:view";
 export function parseSavedView(raw: string | null): SavedView | null {
   if (!raw) return null;
   try {
-    const { x, z, zoom, turns = 0 } = JSON.parse(raw) as Partial<SavedView>;
+    const { x, z, zoom, turns = 0, flipped = false } = JSON.parse(raw) as Partial<SavedView>;
     const valid = [x, z, zoom].every((n) => Number.isFinite(n)) && zoom! > 0;
-    if (!valid || !Number.isInteger(turns)) return null;
-    return { x: x!, z: z!, zoom: zoom!, turns: normalizeTurns(turns) };
+    if (!valid || !Number.isInteger(turns) || typeof flipped !== "boolean") return null;
+    return {
+      x: x!,
+      z: z!,
+      zoom: zoom!,
+      turns: normalizeTurns(turns),
+      flipped,
+    };
   } catch {
     return null;
   }

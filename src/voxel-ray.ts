@@ -49,7 +49,8 @@ function entryNormal(axis: number, step: Mutable3): Vec3 {
 }
 
 /**
- * Finds what a ray hits first: the face of a solid cell, or the ground (y = 0).
+ * Finds what a ray hits first: the face of a solid cell, or the ground (y = 0) seen from above.
+ * Seen from below, with the world tipped over, the ground is see-through.
  * Walks the grid one cell at a time (Amanatides & Woo), so the cost depends on
  * the ray's length, not on how many cubes exist.
  */
@@ -65,7 +66,7 @@ export function castRay(
   for (;;) {
     const { axis, t } = advance(walk);
     if (t > maxDistance) return null;
-    if (walk.cell[1] < 0) {
+    if (walk.cell[1] === -1 && axis === 1 && walk.step[1] < 0) {
       const [ox, , oz] = ray.origin;
       return { kind: "ground", point: [ox + dir[0] * t, 0, oz + dir[2] * t] };
     }

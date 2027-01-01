@@ -36,7 +36,12 @@ camera.onChange(requestRender);
 const theme = createRailTheme(world);
 const game = new Game({ world, editor, camera, scene, theme, requestRender });
 const panel = new Panel(document.body, (command) => game.command(command));
-game.onStatusChange((status) => panel.update(status));
+game.onStatusChange((status) => {
+  panel.update(status);
+  // Track is laid on cube faces, so the ground grid only gets in the way while linking.
+  grid.mesh.visible = !status.linking;
+  requestRender();
+});
 const controls = new Controls(canvas, camera, game);
 installTestHook({ world, camera, game });
 

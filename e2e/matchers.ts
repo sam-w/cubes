@@ -130,6 +130,17 @@ export const expect = base.extend({
     );
   },
 
+  /** The world is upside down. */
+  async toBeFlipped(game: CubesGame) {
+    return poll(
+      this.isNot,
+      game.view,
+      (v) => v.flipped,
+      (v) => (v.flipped ? "it is upside down" : "it is the right way up"),
+      "to be upside down",
+    );
+  },
+
   /** The camera has panned away from where `before` was taken. */
   async toHavePannedFrom(game: CubesGame, before: SavedView) {
     return poll(

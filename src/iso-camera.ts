@@ -15,6 +15,9 @@ const FOV = 10;
 /** Isometric viewing direction before rotation: the camera looks along -(1,1,1). */
 const BASE_DIRECTION = new Vector3(1, 1, 1).normalize();
 const UP = new Vector3(0, 1, 0);
+/** The screen's horizontal axis before rotation: flips turn the world about it. */
+const BASE_RIGHT = new Vector3(1, 0, -1).normalize();
+const HALF_TURN = Math.PI;
 const QUARTER_TURN = Math.PI / 2;
 /** Length of the 90° rotation animation. Zero when the user prefers reduced motion. */
 const ROTATION_MS = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220;
@@ -42,6 +45,13 @@ export class IsoCamera {
    * wrapping, so each rotation always animates the short way round.
    */
   readonly #yaw = new Tween(0);
+  /** True while the world is upside down: flipped a half turn about the screen's horizontal. */
+  #flipped = false;
+  /**
+   * Animated camera rotation about the screen's horizontal axis, in radians. Accumulates like
+   * `#yaw`, so each flip animates the way its key points.
+   */
+  readonly #flip = new Tween(0);
   #now = 0;
   readonly #raycaster = new Raycaster();
   readonly #viewport = new Vector2(1, 1);
@@ -63,26 +73,56 @@ export class IsoCamera {
   }
 
   /**
+   * Starts flipping the world upside down, or back, with a half turn about the screen's
+   * horizontal axis. `direction` 1 rolls the top away from the viewer, -1 towards them.
+   */
+  flip(direction: 1 | -1): void {
+    this.#flipped = !this.#flipped;
+    this.#flip.to(this.#flip.target + direction * HALF_TURN, this.#now, ROTATION_MS);
+    this.update();
+  }
+
+  /**
    * Starts rotating the world by quarter turns (positive = counter-clockwise) about the
    * screen centre. Turning the world counter-clockwise orbits the camera clockwise,
    * hence the minus.
    */
   rotate(quarterTurns: number): void {
-    this.#turns = normalizeTurns(this.#turns + quarterTurns);
-    this.#yaw.to(this.#yaw.target - quarterTurns * QUARTER_TURN, this.#now, ROTATION_MS);
+    // Upside down, the world's up points down the screen, so it turns the other way about it.
+    const turns = this.#flipped ? -quarterTurns : quarterTurns;
+    this.#turns = normalizeTurns(this.#turns + turns);
+    this.#yaw.to(this.#yaw.target - turns * QUARTER_TURN, this.#now, ROTATION_MS);
     this.update();
   }
 
   /** True once no rotation animation is running. */
   get isSettled(): boolean {
-    return !this.#yaw.isActive(this.#now);
+    return !this.#isAnimating();
   }
 
   /** Advances animations to `now` (ms), telling listeners if the view moved. */
   tick(now: number): void {
-    const wasAnimating = this.#yaw.isActive(this.#now);
+    const wasAnimating = this.#isAnimating();
     this.#now = now;
     if (wasAnimating) this.update();
+  }
+
+  #isAnimating(): boolean {
+    return this.#yaw.isActive(this.#now) || this.#flip.isActive(this.#now);
+  }
+
+  /**
+   * Turns a vector from the unrotated view to the current one. The world is turned about its
+   * vertical first, then flipped about the screen's horizontal, so the camera undoes both:
+   * flip back (about the unrotated screen's horizontal), then turn back.
+   */
+  #fromBaseView(v: Vector3): Vector3 {
+    return v.applyAxisAngle(BASE_RIGHT, this.#flip.sample(this.#now)).applyAxisAngle(UP, this.yaw);
+  }
+
+  /** Direction from the target to the camera. */
+  #direction(): Vector3 {
+    return this.#fromBaseView(BASE_DIRECTION.clone());
   }
 
   /** Calls `listener` whenever the view changes. Returns an unsubscribe function. */
@@ -93,7 +133,8 @@ export class IsoCamera {
 
   /** Recomputes the camera from the view, and tells listeners it changed. */
   update(): void {
-    const direction = BASE_DIRECTION.clone().applyAxisAngle(UP, this.yaw);
+    const direction = this.#direction();
+    this.camera.up.copy(this.#fromBaseView(UP.clone()));
     this.camera.position.copy(direction).multiplyScalar(distanceFor(this.#zoom)).add(this.target);
     this.camera.lookAt(this.target);
     this.camera.updateProjectionMatrix();
@@ -102,20 +143,28 @@ export class IsoCamera {
   }
 
   get view(): SavedView {
-    return { x: this.target.x, z: this.target.z, zoom: this.#zoom, turns: this.#turns };
+    return {
+      x: this.target.x,
+      z: this.target.z,
+      zoom: this.#zoom,
+      turns: this.#turns,
+      flipped: this.#flipped,
+    };
   }
 
-  setView({ x, z, zoom, turns }: SavedView): void {
+  setView({ x, z, zoom, turns, flipped }: SavedView): void {
     this.target.set(x, 0, z);
     this.#zoom = clampZoom(zoom);
     this.#turns = normalizeTurns(turns);
     this.#yaw.jump(-this.#turns * QUARTER_TURN);
+    this.#flipped = flipped;
+    this.#flip.jump(flipped ? HALF_TURN : 0);
     this.update();
   }
 
   /** Moves the view, keeping its zoom and rotation, so `point` sits at the centre of the screen. */
   centreOn([x, y, z]: Vec3): void {
-    const direction = BASE_DIRECTION.clone().applyAxisAngle(UP, this.yaw);
+    const direction = this.#direction();
     const back = y / direction.y;
     this.target.set(x - direction.x * back, 0, z - direction.z * back);
     this.update();

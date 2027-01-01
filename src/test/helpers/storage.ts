@@ -32,11 +32,18 @@ export const reloadFrom = (storage: FakeStorage) => persistentWorld(storage);
 export const storageWithView = (view: SavedView | string) =>
   fakeStorage({ "cubes:view": typeof view === "string" ? view : JSON.stringify(view) });
 
-export const view = (x: number, z: number, zoom: number, turns = 0): SavedView => ({
+export const view = (
+  x: number,
+  z: number,
+  zoom: number,
+  turns = 0,
+  flipped = false,
+): SavedView => ({
   x,
   z,
   zoom,
   turns,
+  flipped,
 });
 
 /**
