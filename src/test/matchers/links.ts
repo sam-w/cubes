@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import type { Cell } from "../../cell";
-import type { Links } from "../../links";
+import { type Links, endsOf } from "../../links";
 import { joinAt } from "../../paths";
 import type { Face, FaceEdge, Fold } from "../../surface";
 import type { World } from "../../world";
@@ -15,6 +15,8 @@ interface LinkMatchers<R = unknown> {
   toBlockPlacingAt(cell: Cell): R;
   /** A path carries on across `edge` of `face`, over a `fold` in the surface if one is given. */
   toJoinAcross(faceEdge: FaceEdge, fold?: Fold): R;
+  /** The path joins with `join` at every edge the links on `face` reach ("unjoined": at none). */
+  toJoinAtEveryEnd(face: Face, join: Fold | "unjoined"): R;
 }
 
 declare module "vitest" {
@@ -39,11 +41,19 @@ function linksResult(ctx: MatcherContext, world: World, face: Face, expected: Li
 
 const formatEdge = ({ face, edge }: FaceEdge) => `the ${edge} edge of ${formatFace(face)}`;
 
-/** "join across …, folding outside", "join flat across …" or "stop at …". */
-function describeJoin(faceEdge: FaceEdge, fold: Fold | undefined): string {
-  const where = formatEdge(faceEdge);
-  if (!fold) return `stop at ${where}`;
-  return fold === "flat" ? `join flat across ${where}` : `join across ${where}, folding ${fold}`;
+/** "join at <place>, folding outside", "join flat at <place>" or "stop at <place>". */
+function describeJoin(place: string, fold: Fold | undefined): string {
+  if (!fold) return `stop at ${place}`;
+  return fold === "flat" ? `join flat at ${place}` : `join at ${place}, folding ${fold}`;
+}
+
+/** Why `face`'s path doesn't join with `expected` at every end, or "it does". */
+function firstWrongEnd(world: World, face: Face, expected: Fold | undefined): string {
+  const links = world.linksAt(face);
+  if (!links) return `${formatFace(face)} has no links`;
+  const edge = endsOf(links).find((end) => joinAt(world, { face, edge: end }) !== expected);
+  if (!edge) return "it does";
+  return `it would ${describeJoin(formatEdge({ face, edge }), joinAt(world, { face, edge }))}`;
 }
 
 expect.extend({
@@ -65,12 +75,23 @@ expect.extend({
   toJoinAcross(received: World, faceEdge: FaceEdge, fold?: Fold) {
     const actual = joinAt(received, faceEdge);
     const pass = fold ? actual === fold : actual !== undefined;
-    const claim = fold ? describeJoin(faceEdge, fold) : `join across ${formatEdge(faceEdge)}`;
+    const place = formatEdge(faceEdge);
+    const claim = fold ? describeJoin(place, fold) : `join at ${place}`;
     const not = this.isNot ? "not " : "";
     return {
       pass,
       message: () =>
-        `expected the path ${not}to ${claim}, but it would ${describeJoin(faceEdge, actual)}`,
+        `expected the path ${not}to ${claim}, but it would ${describeJoin(place, actual)}`,
+    };
+  },
+  toJoinAtEveryEnd(received: World, face: Face, join: Fold | "unjoined") {
+    const expected = join === "unjoined" ? undefined : join;
+    const reason = firstWrongEnd(received, face, expected);
+    const claim = describeJoin(`every end of ${formatFace(face)}`, expected);
+    const not = this.isNot ? "not " : "";
+    return {
+      pass: reason === "it does",
+      message: () => `expected the path ${not}to ${claim}, but ${reason}`,
     };
   },
 });

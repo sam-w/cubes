@@ -1,6 +1,12 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  build: {
+    rolldownOptions: {
+      // The theme preview is built too: the browser tests snapshot it from the production build.
+      input: { main: "index.html", themePreview: "theme-preview.html" },
+    },
+  },
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],

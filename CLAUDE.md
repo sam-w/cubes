@@ -46,3 +46,8 @@ Stack: Three.js, Vite, TypeScript (strict), pnpm.
 - Browser tests in `e2e/` drive the game through `CubesGame` (`e2e/game.ts`), aiming at world
   points (`topCentreOf(cell)` etc.), never hard-coded pixels. Game state is read through the
   `?e2e` test hook (`src/test-hook.ts`); assert with the retrying matchers in `e2e/matchers.ts`.
+- Theme snapshots (`e2e/themes.spec.ts`) screenshot every theme on every sample in
+  `src/themes/samples.ts` (each set of links × unjoined/flat/outside/inside at every end), via
+  `theme-preview.html`. Run them after changing a theme. If a look changed on purpose, check the
+  diffs in `test-results/`, then accept them with `pnpm test:e2e --update-snapshots`. A new theme
+  goes in `src/themes/themes.ts` and in the spec's `THEMES` list.

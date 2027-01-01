@@ -113,6 +113,14 @@ export class IsoCamera {
     this.update();
   }
 
+  /** Moves the view, keeping its zoom and rotation, so `point` sits at the centre of the screen. */
+  centreOn([x, y, z]: Vec3): void {
+    const direction = BASE_DIRECTION.clone().applyAxisAngle(UP, this.yaw);
+    const back = y / direction.y;
+    this.target.set(x - direction.x * back, 0, z - direction.z * back);
+    this.update();
+  }
+
   /** World units visible top-to-bottom at the view target. */
   get visibleHeight(): number {
     return VIEW_HEIGHT / this.#zoom;

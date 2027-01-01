@@ -1,4 +1,3 @@
-import { AmbientLight, Color, PCFShadowMap, Scene, WebGLRenderer } from "three";
 import { Controls } from "./controls";
 import { Game } from "./game";
 import { Editor } from "./history";
@@ -7,21 +6,13 @@ import { IsoCamera } from "./iso-camera";
 import { installTestHook } from "./test-hook";
 import { Panel } from "./panel";
 import { createViewSaver, loadView, persistentWorld } from "./persistence";
-import { Sun } from "./sun";
+import { createStage } from "./stage";
 import { createRailTheme } from "./themes/rails/rail-theme";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game");
 if (!canvas) throw new Error("Missing #game canvas");
 
-const renderer = new WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = PCFShadowMap;
-
-const scene = new Scene();
-scene.background = new Color("#1d2027");
-scene.add(new AmbientLight("#ffffff", 0.9));
-const sun = new Sun(scene);
+const { renderer, scene, sun } = createStage(canvas);
 
 const camera = new IsoCamera();
 const grid = createGrid();
